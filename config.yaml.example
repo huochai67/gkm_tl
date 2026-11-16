@@ -60,8 +60,12 @@ character_names:
 octo:
   app_id: 400
   client_secret: 0jv0wsohnnsigttbfigushbtl3a8m7l5
+  # version = PlatformBase + EnvOffset + octoVersion (distinct from manifest revision):
+  #   705100 = 700100 (Win/DMM) + 5000 (Prd) + 0 (octoVersion, may increment on major updates)
   version: "705100"
   url: https://api.asset.game-gakuen-idolmaster.jp/
+  # Paired per platform with `version`:
+  #   Win/DMM (705100): x5HFaJCJywDyuButLM0f | Android (205100): eSquJySjayO5OLLVgdTd
   api_key_seed: x5HFaJCJywDyuButLM0f
   cache_key: 9d8dfd7b1371612846f7ba44e01af160
   cache_iv: 1c6e6f9255c0e5412712f4010225e378

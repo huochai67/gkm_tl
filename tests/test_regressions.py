@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import io
 import json
@@ -10,6 +11,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import requests
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from google.protobuf.json_format import MessageToDict
 
 from lib.characters import resolve_character_cn
 from lib.config import load_config, resolve_paths
@@ -20,7 +23,15 @@ from lib.llm_backend import (
     OpenAIBackend,
     OutputTruncatedError,
 )
-from lib.octo import DownloadError, OctoClient
+from lib.octo import (
+    UNITY_UA,
+    UNITY_VERSION,
+    DownloadError,
+    OctoClient,
+    _decrypt_aes_cbc_pkcs7,
+    merge_octo_database,
+    trim_octo_database,
+)
 from lib.parser_generic import extract_generic_text
 from lib.parser_localization import extract_localization_text
 from lib.parser_master import extract_master_text
@@ -994,6 +1005,490 @@ class DownloadRegressionTests(unittest.TestCase):
                 {"uid": "g:missing", "existing_cn": "nightly补充", "status": "existing"},
             ],
         )
+
+
+def _encrypt_aes_cbc_pkcs7(key: bytes, iv: bytes, plaintext: bytes) -> bytes:
+    pad_len = 16 - (len(plaintext) % 16)
+    padded = plaintext + bytes([pad_len]) * pad_len
+    enc = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+    return enc.update(padded) + enc.finalize()
+
+
+class OctoRegressionTests(unittest.TestCase):
+    def test_decrypt_aes_cbc_pkcs7_validates_alignment_padding_and_empty_plaintext(self):
+        key = hashlib.sha256(b"seed").digest()
+        iv = bytes(range(16))
+
+        empty_ct = _encrypt_aes_cbc_pkcs7(key, iv, b"")
+        self.assertEqual(len(empty_ct), 16)
+        self.assertEqual(_decrypt_aes_cbc_pkcs7(key, iv, empty_ct), b"")
+
+        # Unaligned or under-length ciphertext must fail fast.
+        with self.assertRaises(ValueError):
+            _decrypt_aes_cbc_pkcs7(key, iv, empty_ct + b"\x00")
+        with self.assertRaises(ValueError):
+            _decrypt_aes_cbc_pkcs7(key, iv, b"short")
+
+        # Tampered PKCS#7 padding where only the last byte is 0x04 must be rejected.
+        bad_plain = b"\x00" * 15 + b"\x04"
+        enc = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+        forged_ct = enc.update(bad_plain) + enc.finalize()
+        with self.assertRaises(ValueError):
+            _decrypt_aes_cbc_pkcs7(key, iv, forged_ct)
+
+    def test_fetch_database_preserves_subpath_uses_unity_headers_and_handles_empty_db(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            client = OctoClient(
+                {
+                    "app_id": 400,
+                    "client_secret": "sec",
+                    "version": "705100",
+                    "url": "https://octo.example/subpath",
+                    "api_key_seed": "x5HFaJCJywDyuButLM0f",
+                    "data_path": str(root / "octo"),
+                }
+            )
+            self.addCleanup(client.close)
+
+            seen_requests = []
+            key = hashlib.sha256(b"x5HFaJCJywDyuButLM0f").digest()
+            iv = b"\x11" * 16
+
+            sample_db = octop.Database(revision=86, urlFormat="https://cdn.example/{o}")
+            r = sample_db.resourceList.add()
+            r.name = "adv_sample.txt"
+            r.objectName = "obj_sample"
+            r.size = 4
+            r.md5 = hashlib.md5(b"body").hexdigest()
+
+            payload_full = iv + _encrypt_aes_cbc_pkcs7(key, iv, sample_db.SerializeToString())
+            payload_empty = iv + _encrypt_aes_cbc_pkcs7(key, iv, octop.Database().SerializeToString())
+            payloads = iter([payload_full, payload_empty, payload_full + b"\x99"])
+
+            def fake_req(_session, method, url, **kwargs):
+                seen_requests.append((method, url, kwargs.get("headers") or {}))
+                return SimpleNamespace(
+                    status_code=200,
+                    content=next(payloads),
+                    headers={},
+                    close=lambda: None,
+                )
+
+            with patch("lib.octo.request_with_retry", fake_req):
+                got = client.fetch_database(86)
+                got_empty = client.fetch_database(86)
+                with self.assertRaises(ValueError):
+                    client.fetch_database(86)
+
+            self.assertEqual(got.revision, 86)
+            self.assertEqual([x.name for x in got.resourceList], ["adv_sample.txt"])
+            self.assertEqual(got_empty.revision, 0)
+            self.assertEqual(len(got_empty.resourceList), 0)
+            self.assertEqual(
+                seen_requests[0][1],
+                "https://octo.example/subpath/v2/pub/a/400/v/705100/list/86",
+            )
+            self.assertEqual(seen_requests[0][2].get("User-Agent"), UNITY_UA)
+            self.assertEqual(seen_requests[0][2].get("X-Unity-Version"), UNITY_VERSION)
+            self.assertNotIn("gkm-tl", seen_requests[0][2].get("User-Agent", ""))
+            self.assertNotIn("Dalvik", seen_requests[0][2].get("User-Agent", ""))
+
+    def test_load_octo_cache_handles_valid_corrupt_and_unconfigured_safely(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            key_hex = "9d8dfd7b1371612846f7ba44e01af160"
+            iv_hex = "1c6e6f9255c0e5412712f4010225e378"
+            client = OctoClient(
+                {
+                    "cache_key": key_hex,
+                    "cache_iv": iv_hex,
+                    "data_path": str(root / "octo"),
+                }
+            )
+            self.addCleanup(client.close)
+
+            db = octop.Database(revision=86, urlFormat="https://cdn.example/{o}")
+            r = db.resourceList.add()
+            r.name = "adv_cached.txt"
+            r.objectName = "obj_cached"
+            cache_path = root / "octocacheevai"
+            encrypted = _encrypt_aes_cbc_pkcs7(
+                bytes.fromhex(key_hex),
+                bytes.fromhex(iv_hex),
+                b"\x00" * 16 + db.SerializeToString(),
+            )
+            cache_path.write_bytes(b"\x01" + encrypted)
+
+            loaded = client.load_octo_cache(cache_path)
+            self.assertIsNotNone(loaded)
+            self.assertEqual(loaded.revision, 86)
+            self.assertEqual([x.name for x in loaded.resourceList], ["adv_cached.txt"])
+
+            # Unconfigured client returns None without raising.
+            unconfigured = OctoClient({"data_path": str(root / "octo_no_key")})
+            self.addCleanup(unconfigured.close)
+            self.assertIsNone(unconfigured.load_octo_cache(cache_path))
+
+            # Truncated / bad padding / bad proto bytes return None without raising.
+            cache_path.write_bytes(b"\x01" + encrypted[:-1])
+            self.assertIsNone(client.load_octo_cache(cache_path))
+
+            bad_proto_ct = _encrypt_aes_cbc_pkcs7(
+                bytes.fromhex(key_hex),
+                bytes.fromhex(iv_hex),
+                b"\x00" * 16 + b"\xff\xff\xff\xff\xff",
+            )
+            cache_path.write_bytes(b"\x01" + bad_proto_ct)
+            self.assertIsNone(client.load_octo_cache(cache_path))
+
+    def test_compact_protobuf_cache_strips_unused_entries_and_migrates_legacy_json(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            octo_dir = root / "octo"
+            client = OctoClient({"data_path": str(octo_dir)})
+            self.addCleanup(client.close)
+
+            legacy_db = octop.Database(revision=86, urlFormat="https://cdn.example/{o}")
+            legacy_db.tagname.append("adv")
+            ab = legacy_db.assetBundleList.add()
+            ab.name = "img_general_big_bundle"
+            ab.objectName = "ab_obj"
+            res_music = legacy_db.resourceList.add()
+            res_music.name = "sud_music.awb"
+            res_music.objectName = "mus_obj"
+            res_adv = legacy_db.resourceList.add()
+            res_adv.name = "adv_story.txt"
+            res_adv.objectName = "adv_obj"
+            res_adv.size = 12
+            res_adv.md5 = "0123456789abcdef0123456789abcdef"
+
+            json_path = octo_dir / "OctoManifest.json"
+            json_path.write_text(
+                json.dumps(
+                    MessageToDict(legacy_db, use_integers_for_enums=True),
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            self.assertFalse(client.has_binary_local_db())
+            loaded_from_json = client.load_local_db()
+            self.assertIsNotNone(loaded_from_json)
+            self.assertEqual(loaded_from_json.revision, 86)
+            self.assertEqual(len(loaded_from_json.assetBundleList), 0)
+            self.assertEqual([r.name for r in loaded_from_json.resourceList], ["adv_story.txt"])
+
+            client.save_local_db(legacy_db)
+            self.assertTrue(client.has_binary_local_db())
+            self.assertTrue((octo_dir / "OctoManifest.pb").exists())
+            self.assertFalse(json_path.exists())
+
+            reloaded = client.load_local_db()
+            self.assertIsNotNone(reloaded)
+            self.assertEqual(reloaded.revision, 86)
+            self.assertEqual(list(reloaded.tagname), ["adv"])
+            self.assertEqual(len(reloaded.assetBundleList), 0)
+            self.assertEqual([r.name for r in reloaded.resourceList], ["adv_story.txt"])
+
+            # Corrupt binary & corrupt JSON return None safely.
+            (octo_dir / "OctoManifest.pb").write_bytes(b"\xff\xff\xff")
+            self.assertIsNone(client.load_local_db())
+            json_path.write_text("{corrupt", encoding="utf-8")
+            self.assertIsNone(client.load_local_db())
+
+    def test_merge_octo_database_applies_states_and_rejects_rollback(self):
+        base = octop.Database(revision=86, urlFormat="https://cdn.example/{o}")
+        for idx, (name, obj) in enumerate([("adv_keep.txt", "k1"), ("adv_upd.txt", "u1"), ("adv_del.txt", "d1")], start=1):
+            entry = base.resourceList.add()
+            entry.id = idx
+            entry.name = name
+            entry.objectName = obj
+            entry.state = octop.Data.ADD
+
+        diff = octop.Database(revision=87)
+        keep_latest = diff.resourceList.add()
+        keep_latest.id = 1
+        keep_latest.name = "adv_keep.txt"
+        keep_latest.state = octop.Data.LATEST  # no objectName -> preserve existing
+
+        upd = diff.resourceList.add()
+        upd.id = 2
+        upd.name = "adv_upd.txt"
+        upd.objectName = "u2"
+        upd.size = 10
+        upd.state = octop.Data.UPDATE
+
+        deleted = diff.resourceList.add()
+        deleted.id = 3
+        deleted.state = octop.Data.DELETE  # deleted by id even when name is empty
+
+        added = diff.resourceList.add()
+        added.id = 4
+        added.name = "adv_new.txt"
+        added.objectName = "n1"
+        added.state = octop.Data.ADD
+
+        ignored = diff.resourceList.add()
+        ignored.id = 5
+        ignored.name = "sud_ignored.awb"
+        ignored.objectName = "ign"
+        ignored.state = octop.Data.ADD
+
+        merged = merge_octo_database(base, diff)
+        self.assertEqual(merged.revision, 87)
+        self.assertEqual(merged.urlFormat, "https://cdn.example/{o}")
+        by_name = {r.name: r for r in merged.resourceList}
+        self.assertEqual(sorted(by_name), ["adv_keep.txt", "adv_new.txt", "adv_upd.txt"])
+        self.assertEqual(by_name["adv_keep.txt"].objectName, "k1")
+        self.assertEqual(by_name["adv_upd.txt"].objectName, "u2")
+        self.assertEqual(by_name["adv_new.txt"].objectName, "n1")
+
+        rollback = octop.Database(revision=80)
+        with self.assertRaises(ValueError):
+            merge_octo_database(base, rollback)
+
+    def test_download_stage_uses_incremental_sync_migrates_json_and_falls_back_on_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = _temp_paths(root)
+            octo_dir = root / "octo"
+            octo_dir.mkdir(parents=True)
+            (paths["mod_cache"] / "local-files").mkdir(parents=True)
+            (paths["mod_cache"] / "version.txt").write_text("v1.0", encoding="utf-8")
+            (paths["gkm_diff"]).mkdir(parents=True)
+            (paths["gkm_diff"] / "Work.yaml").write_text("[]", encoding="utf-8")
+            (paths["gkm_diff"] / ".commit_sha").write_text("aaa111", encoding="utf-8")
+
+            # Seed legacy OctoManifest.json at revision 86 with assetBundleList + non-ADV resource.
+            seed_db = octop.Database(revision=86, urlFormat="https://cdn.example/{o}")
+            ab = seed_db.assetBundleList.add()
+            ab.name = "img_unused"
+            ab.objectName = "ab1"
+            r_non = seed_db.resourceList.add()
+            r_non.id = 10
+            r_non.name = "musics.txt"
+            r_non.objectName = "mus1"
+            r_a = seed_db.resourceList.add()
+            r_a.id = 1
+            r_a.name = "adv_a.txt"
+            r_a.objectName = "obj_a1"
+            r_a.size = 2
+            r_a.md5 = hashlib.md5(b"aa").hexdigest()
+            r_b = seed_db.resourceList.add()
+            r_b.id = 2
+            r_b.name = "adv_b.txt"
+            r_b.objectName = "obj_b1"
+            r_b.size = 2
+            r_b.md5 = hashlib.md5(b"b1").hexdigest()
+
+            legacy_json = octo_dir / "OctoManifest.json"
+            legacy_json.write_text(
+                json.dumps(MessageToDict(seed_db, use_integers_for_enums=True), ensure_ascii=False),
+                encoding="utf-8",
+            )
+
+            fetch_calls = []
+
+            # Run 1: Unchanged revision 86 still migrates OctoManifest.json -> OctoManifest.pb
+            unchanged_diff = octop.Database(revision=86)
+
+            def fetch_unchanged(self, revision=0):
+                fetch_calls.append(revision)
+                return unchanged_diff
+
+            def fake_asset_dl(_session, _method, url, **_kwargs):
+                if url.endswith("obj_a1"):
+                    return SimpleNamespace(status_code=200, content=b"aa", headers={}, close=lambda: None)
+                if url.endswith("obj_b1"):
+                    return SimpleNamespace(status_code=200, content=b"b1", headers={}, close=lambda: None)
+                if url.endswith("obj_b2"):
+                    return SimpleNamespace(status_code=200, content=b"b2", headers={}, close=lambda: None)
+                if url.endswith("obj_c1"):
+                    return SimpleNamespace(status_code=200, content=b"cc", headers={}, close=lambda: None)
+                return SimpleNamespace(status_code=404, content=b"", headers={}, close=lambda: None)
+
+            cfg = {
+                "github": {"use_nightly": False},
+                "octo": {"data_path": str(octo_dir), "url": "https://octo.invalid"},
+            }
+            with (
+                patch.object(OctoClient, "fetch_database", fetch_unchanged),
+                patch("lib.octo.request_with_retry", fake_asset_dl),
+                patch.object(download, "_probe_mod_release", return_value=("v1.0", "https://example/mod.zip")),
+                patch.object(download, "_probe_diff_sha", return_value="aaa111"),
+            ):
+                self.assertTrue(download.run(cfg, paths))
+
+            self.assertEqual(fetch_calls, [86])
+            self.assertTrue((octo_dir / "OctoManifest.pb").exists())
+            self.assertFalse(legacy_json.exists())
+            idx = json.loads((paths["server_cache"] / "octo_index.json").read_text(encoding="utf-8"))
+            self.assertEqual(idx["revision"], 86)
+            self.assertEqual([r["name"] for r in idx["resources"]], ["adv_a.txt", "adv_b.txt"])
+
+            # Run 2: Delta 86 -> 87 (adv_b UPDATE, adv_c ADD, adv_a DELETE) removes adv_a.txt on disk!
+            delta_87 = octop.Database(revision=87)
+            d_del = delta_87.resourceList.add()
+            d_del.id = 1
+            d_del.name = "adv_a.txt"
+            d_del.state = octop.Data.DELETE
+            d_upd = delta_87.resourceList.add()
+            d_upd.id = 2
+            d_upd.name = "adv_b.txt"
+            d_upd.objectName = "obj_b2"
+            d_upd.size = 2
+            d_upd.md5 = hashlib.md5(b"b2").hexdigest()
+            d_upd.state = octop.Data.UPDATE
+            d_add = delta_87.resourceList.add()
+            d_add.id = 3
+            d_add.name = "adv_c.txt"
+            d_add.objectName = "obj_c1"
+            d_add.size = 2
+            d_add.md5 = hashlib.md5(b"cc").hexdigest()
+            d_add.state = octop.Data.ADD
+
+            fetch_calls.clear()
+
+            def fetch_delta(self, revision=0):
+                fetch_calls.append(revision)
+                return delta_87
+
+            with (
+                patch.object(OctoClient, "fetch_database", fetch_delta),
+                patch("lib.octo.request_with_retry", fake_asset_dl),
+                patch.object(download, "_probe_mod_release", return_value=("v1.0", "https://example/mod.zip")),
+                patch.object(download, "_probe_diff_sha", return_value="aaa111"),
+            ):
+                self.assertTrue(download.run(cfg, paths))
+
+            self.assertEqual(fetch_calls, [86])
+            self.assertFalse((paths["server_cache"] / "res_raw" / "adv_a.txt").exists())
+            self.assertEqual((paths["server_cache"] / "res_raw" / "adv_b.txt").read_bytes(), b"b2")
+            self.assertEqual((paths["server_cache"] / "res_raw" / "adv_c.txt").read_bytes(), b"cc")
+
+            # Run 3: Incremental failure automatically falls back to full fetch_database().
+            full_88 = octop.Database(revision=88, urlFormat="https://cdn.example/{o}")
+            f_c = full_88.resourceList.add()
+            f_c.id = 3
+            f_c.name = "adv_c.txt"
+            f_c.objectName = "obj_c1"
+            f_c.size = 2
+            f_c.md5 = hashlib.md5(b"cc").hexdigest()
+
+            fetch_calls.clear()
+
+            def fetch_inc_fail_then_full(self, revision=0):
+                fetch_calls.append(revision)
+                if revision:
+                    raise RuntimeError("incremental error")
+                return full_88
+
+            with (
+                patch.object(OctoClient, "fetch_database", fetch_inc_fail_then_full),
+                patch("lib.octo.request_with_retry", fake_asset_dl),
+                patch.object(download, "_probe_mod_release", return_value=("v1.0", "https://example/mod.zip")),
+                patch.object(download, "_probe_diff_sha", return_value="aaa111"),
+            ):
+                self.assertTrue(download.run(cfg, paths))
+
+            self.assertEqual(fetch_calls, [87, 0])
+            self.assertFalse((paths["server_cache"] / "res_raw" / "adv_b.txt").exists())
+            self.assertEqual((paths["server_cache"] / "res_raw" / "adv_c.txt").read_bytes(), b"cc")
+
+    def test_download_integrity_checks_stale_cleanup_session_reuse_and_path_safety(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            client = OctoClient({"data_path": str(root / "octo")})
+            self.addCleanup(client.close)
+
+            valid_bytes = b"hello world"
+            db = octop.Database(urlFormat="https://assets/{o}")
+            r = db.resourceList.add()
+            r.name = "adv_good.txt"
+            r.objectName = "obj_good"
+            r.size = len(valid_bytes)
+            r.md5 = hashlib.md5(valid_bytes).hexdigest()
+
+            res_dir = root / "res"
+            log_path = root / "download_log.json"
+
+            # 1. MD5 mismatch persists nothing and raises DownloadError.
+            bad_md5_bytes = b"hello_world"  # same length (11), wrong MD5
+
+            def req_bad_md5(*args, **kwargs):
+                return SimpleNamespace(status_code=200, content=bad_md5_bytes, headers={}, close=lambda: None)
+
+            with patch("lib.octo.request_with_retry", req_bad_md5):
+                with self.assertRaises(DownloadError):
+                    client.download_adv_txts(db, res_dir)
+            self.assertFalse((res_dir / "adv_good.txt").exists())
+            self.assertNotIn("adv_good.txt", json.loads(log_path.read_text(encoding="utf-8")))
+
+            # 2. Truncated HTTP 200 on attempt 1 recovers on attempt 2, reusing client._session.
+            responses = iter(
+                [
+                    SimpleNamespace(status_code=200, content=b"short", headers={}, close=lambda: None),
+                    SimpleNamespace(status_code=200, content=valid_bytes, headers={}, close=lambda: None),
+                ]
+            )
+            used_sessions = []
+
+            def req_truncated_then_ok(session, *args, **kwargs):
+                used_sessions.append(session)
+                return next(responses)
+
+            with patch.object(client._session, "close", side_effect=AssertionError("must keep session open")):
+                with patch("lib.octo.request_with_retry", req_truncated_then_ok):
+                    count = client.download_adv_txts(db, res_dir)
+
+            self.assertEqual(count, 1)
+            self.assertEqual(used_sessions, [client._session, client._session])
+            self.assertEqual((res_dir / "adv_good.txt").read_bytes(), valid_bytes)
+            self.assertTrue(client.has_complete_adv_cache(db, res_dir))
+
+            # 3. Cached file with wrong byte size invalidates cache checks and triggers re-download.
+            (res_dir / "adv_good.txt").write_bytes(b"wrong-len")
+            self.assertFalse(client.has_complete_adv_cache(db, res_dir))
+            redownload_calls = 0
+
+            def req_ok(session, *args, **kwargs):
+                nonlocal redownload_calls
+                redownload_calls += 1
+                return SimpleNamespace(status_code=200, content=valid_bytes, headers={}, close=lambda: None)
+
+            with patch("lib.octo.request_with_retry", req_ok):
+                client.download_adv_txts(db, res_dir)
+            self.assertEqual(redownload_calls, 1)
+            self.assertEqual((res_dir / "adv_good.txt").read_bytes(), valid_bytes)
+
+            # 4. Stale adv_*.txt is deleted from disk and download_log.json even when remaining == [].
+            stale_fp = res_dir / "adv_removed.txt"
+            stale_fp.write_text("stale", encoding="utf-8")
+            log_data = json.loads(log_path.read_text(encoding="utf-8"))
+            log_data["adv_removed.txt"] = "old_obj:old_md5"
+            log_path.write_text(json.dumps(log_data), encoding="utf-8")
+
+            with patch("lib.octo.request_with_retry", side_effect=AssertionError("should not download")):
+                client.download_adv_txts(db, res_dir)
+
+            self.assertFalse(stale_fp.exists())
+            updated_log = json.loads(log_path.read_text(encoding="utf-8"))
+            self.assertNotIn("adv_removed.txt", updated_log)
+            self.assertIn("adv_good.txt", updated_log)
+
+            # 5. Path traversal names in resource entries raise ValueError.
+            for unsafe_name in ("adv_../evil.txt", "../adv_evil.txt", "adv_sub\\evil.txt"):
+                evil_db = octop.Database(urlFormat="https://assets/{o}")
+                evil_r = evil_db.resourceList.add()
+                evil_r.name = unsafe_name
+                evil_r.objectName = "obj_evil"
+                with self.assertRaises(ValueError):
+                    trim_octo_database(evil_db)
+                with self.assertRaises(ValueError):
+                    client.has_complete_adv_cache(evil_db, res_dir)
+                with self.assertRaises(ValueError):
+                    client.download_adv_txts(evil_db, res_dir)
 
 
 class PackageRegressionTests(unittest.TestCase):

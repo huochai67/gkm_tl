@@ -18,7 +18,7 @@ from lib.http import (
     github_headers,
     request_with_retry,
 )
-from lib.octo import OctoClient
+from lib.octo import OctoClient, is_adv_txt, merge_octo_database
 
 
 def _read_json(path: Path) -> dict:
@@ -219,20 +219,66 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> boo
     client = OctoClient(cfg.get("octo", {}))
     try:
         refreshed = False
-        try:
-            db = client.fetch_database()
-            client.save_local_db(db)
-            refreshed = True
-            print(f"  Refreshed from API (revision {db.revision})", flush=True)
-        except Exception as error:
-            print(f"  API refresh failed: {error}", flush=True)
-            db = client.load_local_db()
+        db = None
+        local_db = client.load_local_db()
+        if (
+            local_db is not None
+            and local_db.revision > 0
+            and bool(local_db.urlFormat)
+            and len(local_db.resourceList) > 0
+        ):
+            try:
+                diff_db = client.fetch_database(int(local_db.revision))
+                merged_db = merge_octo_database(local_db, diff_db)
+                if not merged_db.urlFormat or len(merged_db.resourceList) == 0:
+                    raise ValueError("Incremental Octo merge produced incomplete database")
+                db = merged_db
+                if (
+                    db.revision != local_db.revision
+                    or not getattr(client, "has_binary_local_db", lambda: True)()
+                ):
+                    client.save_local_db(db)
+                refreshed = True
+                if db.revision == local_db.revision:
+                    print(f"  Octo manifest unchanged (revision {db.revision})", flush=True)
+                else:
+                    print(
+                        f"  Incrementally updated from API (revision {local_db.revision} -> {db.revision})",
+                        flush=True,
+                    )
+            except Exception as inc_error:
+                print(
+                    f"  Incremental refresh from revision {local_db.revision} failed ({inc_error}); retrying full manifest...",
+                    flush=True,
+                )
+
+        if not refreshed:
+            try:
+                # Call with 0 args so existing FakeClient mocks in tests stay compatible.
+                db = client.fetch_database()
+                client.save_local_db(db)
+                refreshed = True
+                print(f"  Refreshed from API (revision {db.revision})", flush=True)
+            except Exception as error:
+                print(f"  API refresh failed: {error}", flush=True)
+                db = local_db
+
         if not db:
-            fallback_cache = PROJECT_ROOT / "octocacheevai"
-            db = client.load_octo_cache(fallback_cache)
-            if db:
-                print(f"  Falling back to local octocacheevai (revision {db.revision})", flush=True)
-            else:
+            cache_candidates: list[Path] = []
+            client_data_path = getattr(client, "data_path", None)
+            if isinstance(client_data_path, Path):
+                cache_candidates.append(client_data_path / "octocacheevai")
+            cache_candidates.append(PROJECT_ROOT / "octocacheevai")
+            seen_candidates: set[Path] = set()
+            for fallback_cache in cache_candidates:
+                if fallback_cache in seen_candidates:
+                    continue
+                seen_candidates.add(fallback_cache)
+                db = client.load_octo_cache(fallback_cache)
+                if db:
+                    print(f"  Falling back to local octocacheevai (revision {db.revision})", flush=True)
+                    break
+            if not db:
                 raise RuntimeError("Octo API refresh failed and no local database cache is available")
         elif not refreshed:
             print(f"  Falling back to local database cache (revision {db.revision})", flush=True)
@@ -240,7 +286,11 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> boo
         octo_index = {
             "revision": db.revision,
             "urlFormat": db.urlFormat,
-            "resources": [{"name": r.name, "objectName": r.objectName} for r in db.resourceList],
+            "resources": [
+                {"name": r.name, "objectName": r.objectName}
+                for r in db.resourceList
+                if is_adv_txt(r.name)
+            ],
         }
         _write_json_atomic(server_dir / "octo_index.json", octo_index)
 

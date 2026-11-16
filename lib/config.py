@@ -39,6 +39,10 @@ GITHUB_DEFAULTS = {
     "diff_branch": "main",
 }
 
+# Octo version = PlatformBase + EnvOffset + octoVersion (distinct from manifest revision):
+#   705100 = 700100 (Win/DMM) + 5000 (Prd) + 0 (octoVersion)
+# `version` and `api_key_seed` are paired per platform (octoVersion may increment on major updates):
+#   Win/DMM 705100 <-> x5HFaJCJywDyuButLM0f | Android 205100 <-> eSquJySjayO5OLLVgdTd
 OCTO_DEFAULTS = {
     "app_id": 400,
     "client_secret": "0jv0wsohnnsigttbfigushbtl3a8m7l5",
