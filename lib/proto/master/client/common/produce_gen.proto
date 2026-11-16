@@ -1,0 +1,159 @@
+syntax = "proto3";
+package client.common;
+import "client/common/exam_gen.proto";
+import "client/common/reward_gen.proto";
+import "client/enums/exam_description_type_gen.proto";
+import "client/enums/produce_campaign_type_gen.proto";
+import "client/enums/produce_card_category_gen.proto";
+import "client/enums/produce_card_grow_effect_type_gen.proto";
+import "client/enums/produce_card_move_effect_trigger_type_gen.proto";
+import "client/enums/produce_card_move_position_type_gen.proto";
+import "client/enums/produce_description_type_gen.proto";
+import "client/enums/produce_effect_type_gen.proto";
+import "client/enums/produce_exam_effect_type_gen.proto";
+import "client/enums/produce_parameter_type_gen.proto";
+import "client/enums/produce_resource_type_gen.proto";
+import "client/enums/produce_step_business_type_gen.proto";
+import "client/enums/produce_step_type_gen.proto";
+import "client/enums/produce_trigger_origin_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/common";
+option csharp_namespace = "Campus.Common.Proto.Client.Common";
+message ProduceTriggerOrigin {
+  .client.enums.ProduceTriggerOriginType originType = 1;
+  string originOwnerId = 2;
+  string originId = 3;
+  int32 originLevel = 4;
+}
+message ProduceEffectResult {
+  .client.enums.ProduceEffectType effectType = 1;
+  string produceEffectId = 2 [(client.master.common.fk) = "ProduceEffect:id"];
+  .client.common.ProduceTriggerOrigin origin = 3;
+  int32 effectValue = 4;
+  string effectTargetId = 5;
+  int32 beforeMaxStamina = 6;
+  int32 afterMaxStamina = 7;
+  int32 beforeStamina = 8;
+  int32 afterStamina = 9;
+  int32 beforeProducePoint = 10;
+  int32 afterProducePoint = 11;
+  int32 beforeVoteCount = 21;
+  int32 afterVoteCount = 22;
+  int32 beforeStar = 23;
+  int32 afterStar = 24;
+  int32 beforeVocal = 12;
+  int32 afterVocal = 13;
+  int32 beforeDance = 14;
+  int32 afterDance = 15;
+  int32 beforeVisual = 16;
+  int32 afterVisual = 17;
+  repeated .client.common.ProduceCard beforeProduceCards = 18;
+  repeated .client.common.ProduceCard afterProduceCards = 19;
+  repeated .client.common.ProduceRewardResult providedRewards = 20;
+  int32 beforeHighScoreGold = 80;
+  int32 afterHighScoreGold = 81;
+  repeated int32 effectNumbers = 99;
+  bool ineffective = 100;
+}
+message ProduceRewardResult {
+  .client.enums.ProduceResourceType resourceType = 1;
+  string resourceId = 2;
+  int32 resourceLevel = 3;
+  int32 quantity = 4;
+  repeated .client.common.ProduceCardCustomize customizes = 5;
+}
+message ProduceMemoryRewardResult {
+  repeated .client.common.ProduceRewardResult providedRewards = 1;
+  .client.common.ProduceTriggerOrigin origin = 100;
+}
+message ProduceConsumptionResult {
+  .client.enums.ProduceResourceType resourceType = 1;
+  string resourceId = 2;
+  int32 quantity = 3;
+  int32 beforeQuantity = 4;
+  int32 afterQuantity = 5;
+}
+message ProduceExamEndResult {
+  .client.enums.ProduceStepType stepType = 1;
+  repeated string produceDrinkIds = 2 [(client.master.common.fk) = "ProduceDrink:id"];
+  repeated .client.common.ProduceItem produceItems = 3;
+  int32 producePoint = 4;
+  int32 stamina = 5;
+  int32 maxStamina = 6;
+  int32 resultTargetValue = 7;
+  int32 successThreshold = 8;
+  int32 resultTargetValueLimit = 9;
+  repeated .client.common.ExamTriggerCount examTriggerCounts = 10;
+}
+message ProduceDescriptionSegment {
+  .client.enums.ProduceDescriptionType produceDescriptionType = 1;
+  .client.enums.ExamDescriptionType examDescriptionType = 2;
+  .client.enums.ProduceExamEffectType examEffectType = 3;
+  .client.enums.ProduceCardGrowEffectType produceCardGrowEffectType = 4;
+  .client.enums.ProduceCardCategory produceCardCategory = 5;
+  .client.enums.ProduceCardMovePositionType produceCardMovePositionType = 6;
+  .client.enums.ProduceStepType produceStepType = 7;
+  .client.enums.ProduceStepBusinessType produceStepBusinessType = 8;
+  string text = 100;
+  string targetId = 101;
+  int32 targetLevel = 102;
+  int32 effectValue1 = 103;
+  int32 effectValue2 = 104;
+  int32 effectCount = 105;
+  int32 turn = 106;
+  int32 costValue = 107;
+  string produceDescriptionSwapId = 200 [(client.master.common.fk) = "ProduceDescriptionSwap:id"];
+  string originProduceExamTriggerId = 201 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  string originProduceExamEffectId = 202 [(client.master.common.fk) = "ProduceExamEffect:id"];
+  string originProduceCardStatusEnchantId = 203 [(client.master.common.fk) = "ProduceCardStatusEnchant:id"];
+  .client.enums.ProduceCardMoveEffectTriggerType originProduceCardMoveEffectTriggerType = 204;
+  string originMoveProduceExamTriggerId = 205 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  string originMoveProduceExamEffectId = 206 [(client.master.common.fk) = "ProduceExamEffect:id"];
+  bool isCost = 210;
+  bool isOnlyOutGame = 1000;
+  bool changeColor = 1001;
+}
+message ProduceLessonGrowthResult {
+  int32 vocal = 1;
+  int32 dance = 2;
+  int32 visual = 3;
+  int32 hardBonusVocal = 4;
+  int32 hardBonusDance = 5;
+  int32 hardBonusVisual = 6;
+  int32 growthRateBonusVocal = 7;
+  int32 growthRateBonusDance = 8;
+  int32 growthRateBonusVisual = 9;
+  int32 auditionParameterGrowthRateVocal = 10;
+  int32 auditionParameterGrowthRateDance = 11;
+  int32 auditionParameterGrowthRateVisual = 12;
+}
+message ProduceCampaign {
+  .client.enums.ProduceCampaignType type = 1;
+  string name = 2;
+  string description = 3;
+  string assetId = 4;
+  string produceGroupId = 5 [(client.master.common.fk) = "ProduceGroup:id"];
+  string produceId = 6 [(client.master.common.fk) = "Produce:id"];
+  int32 dailyCount = 7;
+  int32 termCount = 8;
+  int32 remainingCount = 9;
+  bool isHalf = 20;
+  int32 memoryRentalCount = 30;
+  repeated .client.common.Reward appealRewards = 40;
+  int32 memoryRerollCount = 60;
+  int64 startTime = 97;
+  int64 endTime = 98;
+  int32 order = 99;
+}
+message ProduceSchedule {
+  int32 number = 1;
+  .client.enums.ProduceStepType selectedStepType = 2;
+  repeated .client.enums.ProduceStepType stepTypes = 3;
+  repeated .client.enums.ProduceParameterType stepSubParameterTypes = 4;
+  int32 refreshStamina = 5;
+}
+message AuditionNpcResult {
+  int32 number = 1;
+  int32 score = 2;
+  int32 point = 3;
+}

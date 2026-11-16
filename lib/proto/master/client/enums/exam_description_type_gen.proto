@@ -1,0 +1,28 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ExamDescriptionType {
+  ExamDescriptionType_Unknown = 0;
+  ExamDescriptionType_CustomizeEffectValue1 = 1;
+  ExamDescriptionType_CustomizeEffectValue2 = 2;
+  ExamDescriptionType_CustomizeEffectCount = 3;
+  ExamDescriptionType_CustomizeTurn = 4;
+  ExamDescriptionType_CustomizeInitialAdd = 5;
+  ExamDescriptionType_CustomizePlayMovePositionLost = 6;
+  ExamDescriptionType_CustomizeEffectAdd = 7;
+  ExamDescriptionType_CustomizeLessonCountAdd = 8;
+  ExamDescriptionType_CustomizeCostValue = 9;
+  ExamDescriptionType_ExamValue = 10;
+  ExamDescriptionType_ExamValue2 = 11;
+  ExamDescriptionType_ExamTurn = 12;
+  ExamDescriptionType_ExamTurnTimer = 13;
+  ExamDescriptionType_ExamCount = 14;
+  ExamDescriptionType_ExamCardCreateSearchTurnTimerProduceCardName = 15;
+  ExamDescriptionType_ExamProduceExamEffect = 16;
+  ExamDescriptionType_ExamProduceCardSearch = 17;
+  ExamDescriptionType_CustomizeEffectValuePercent1 = 20;
+  ExamDescriptionType_CustomizeEffectValuePercent2 = 21;
+  ExamDescriptionType_ExamEndTurnTimer = 22;
+  ExamDescriptionType_ExamTurnMinus = 23;
+}

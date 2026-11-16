@@ -1,0 +1,13 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceCardMoveEffectTriggerType {
+  ProduceCardMoveEffectTriggerType_Unknown = 0;
+  ProduceCardMoveEffectTriggerType_Lost = 1;
+  ProduceCardMoveEffectTriggerType_Grave = 2;
+  ProduceCardMoveEffectTriggerType_Draw = 3;
+  ProduceCardMoveEffectTriggerType_Hold = 4;
+  ProduceCardMoveEffectTriggerType_Hand = 5;
+  ProduceCardMoveEffectTriggerType_Remove = 6;
+}

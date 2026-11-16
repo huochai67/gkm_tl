@@ -1,0 +1,22 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProducerRanking {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  repeated string characterIds = 3 [(client.master.common.fk) = "Character:id"];
+  bool hasCharacterRankingReward = 5;
+  bool hasOverallRankingReward = 7;
+  string producerRankingRankGradeId = 8 [(client.master.common.fk) = "ProducerRankingRankGrade:id"];
+  string producerRankingProduceId = 100 [(client.master.common.fk) = "ProducerRankingProduce:id"];
+  string producerRankingTowerId = 101 [(client.master.common.fk) = "ProducerRankingTower:id"];
+  int64 startTime = 200;
+  int64 endTime = 201;
+  int64 fixRankTime = 202;
+}
+message ProducerRankingList {
+  repeated .client.master.ProducerRanking list = 1;
+}

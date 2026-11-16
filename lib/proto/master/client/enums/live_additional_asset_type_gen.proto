@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum LiveAdditionalAssetType {
+  LiveAdditionalAssetType_Unknown = 0;
+  LiveAdditionalAssetType_live_override_asset = 1;
+  LiveAdditionalAssetType_additional_actor_body_asset = 10;
+  LiveAdditionalAssetType_additional_actor_face_asset = 11;
+  LiveAdditionalAssetType_additional_actor_hair_asset = 12;
+  LiveAdditionalAssetType_additional_actor_prop_asset = 13;
+}

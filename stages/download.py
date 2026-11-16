@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -11,6 +12,7 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from lib.config import PROJECT_ROOT, get_cache_dir, load_config, resolve_paths
+from lib.master_api import MasterApiClient
 from lib.http import (
     create_session,
     download_bytes,
@@ -19,6 +21,7 @@ from lib.http import (
     request_with_retry,
 )
 from lib.octo import OctoClient, is_adv_txt, merge_octo_database
+from lib.master import master_is_current, sync_master, validate_master_manifest
 
 
 def _read_json(path: Path) -> dict:
@@ -57,9 +60,9 @@ def _load_previous_manifest(cache_dir: Path) -> dict[str, object]:
     env_mod = (os.environ.get("PREVIOUS_MOD_VERSION") or "").strip()
     if env_mod:
         manifest["mod_version"] = env_mod
-    env_diff = (os.environ.get("PREVIOUS_DIFF_SHA") or "").strip()
-    if env_diff:
-        manifest["gkm_diff_sha"] = env_diff
+    env_master = (os.environ.get("PREVIOUS_MASTER_VERSION") or "").strip()
+    if env_master:
+        manifest["master_version"] = env_master
     return manifest
 
 
@@ -101,39 +104,6 @@ def _probe_mod_release(session, owner: str, repo: str, mod_dir: Path) -> tuple[s
         raise
 
 
-def _probe_diff_sha(session, owner: str, repo: str, branch: str, diff_dir: Path) -> str:
-    """Return latest commit SHA of gakumasu-diff, falling back to cached SHA if offline."""
-    api_url = f"https://api.github.com/repos/{owner}/{repo}/commits/{branch}"
-    sha_file = diff_dir / ".commit_sha"
-    cached_sha = sha_file.read_text(encoding="utf-8").strip() if sha_file.exists() else ""
-    try:
-        resp = request_with_retry(
-            session,
-            "GET",
-            api_url,
-            headers=github_headers(),
-            timeout=30.0,
-            max_retries=2,
-        )
-        try:
-            resp.raise_for_status()
-            payload = resp.json()
-        finally:
-            resp.close()
-        sha = str(payload.get("sha") or "").strip()
-        if sha:
-            return sha
-    except Exception as exc:
-        if cached_sha and any(diff_dir.glob("*.yaml")):
-            print(f"  [WARN] gakumasu-diff SHA check failed ({exc}); using cached {cached_sha[:12]}", flush=True)
-            return cached_sha
-        if diff_dir.exists() and any(diff_dir.glob("*.yaml")):
-            print(f"  [WARN] gakumasu-diff SHA check failed ({exc}); using local YAML cache", flush=True)
-            return "local"
-        raise
-    return cached_sha or "unknown"
-
-
 def _sync_nightly(session, nightly_url: str, nightly_dir: Path) -> None:
     etag_file = nightly_dir / ".etag"
     headers = {"User-Agent": "gkm-tl/0.2"}
@@ -165,19 +135,10 @@ def _sync_nightly(session, nightly_url: str, nightly_dir: Path) -> None:
 
 def _manifests_match(previous: dict[str, object], current: dict[str, object]) -> bool:
     """True when all tracked upstream sources match the last completed build."""
-    if not previous:
-        return False
-    if previous.get("octo_revision") != current["octo_revision"]:
-        return False
-    # If previous manifest tracked mod_version / gkm_diff_sha, require exact match;
-    # if only PREVIOUS_OCTO_REVISION was supplied without mod/diff tracking, still
-    # require mod & diff to match when current probes returned concrete versions and
-    # previous recorded them.
-    if "mod_version" in previous and previous["mod_version"] != current["mod_version"]:
-        return False
-    if "gkm_diff_sha" in previous and previous["gkm_diff_sha"] != current["gkm_diff_sha"]:
-        return False
-    return True
+    return all(
+        key in previous and previous[key] == current[key]
+        for key in ("octo_revision", "mod_version", "master_version")
+    )
 
 
 def save_completed_manifest(cache_dir: Path) -> None:
@@ -189,6 +150,14 @@ def save_completed_manifest(cache_dir: Path) -> None:
             _write_json_atomic(cache_dir / "source_manifest.json", data)
 
 
+def _probe_master(config: dict) -> dict:
+    client = MasterApiClient(config.get("master", {}))
+    try:
+        return client.fetch_master()
+    finally:
+        client.close()
+
+
 def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> bool:
     """Execute Stage 1. Returns False when all sources are unchanged (skip downstream)."""
     cfg = config if config is not None else load_config()
@@ -197,7 +166,7 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> boo
     server_dir = resolved["server_cache"]
     mod_dir = resolved["mod_cache"]
     nightly_dir = resolved["nightly_mod_cache"]
-    diff_dir = resolved["gkm_diff"]
+    master_dir = server_dir / "master"
 
     server_dir.mkdir(parents=True, exist_ok=True)
     mod_dir.mkdir(parents=True, exist_ok=True)
@@ -211,9 +180,6 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> boo
         "nightly_url",
         "https://github.com/huochai67/gkm_tl/releases/download/nightly/GakumasTranslationData.zip",
     )
-    diff_owner = github_cfg.get("diff_owner", "vertesan")
-    diff_repo = github_cfg.get("diff_repo", "gakumasu-diff")
-    diff_branch = github_cfg.get("diff_branch", "main")
 
     print("[1/4] Checking Octo manifest...", flush=True)
     client = OctoClient(cfg.get("octo", {}))
@@ -296,24 +262,32 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> boo
 
         session = create_session()
         try:
-            print("[2/4] Probing upstream translation release & master diff...", flush=True)
+            print("[2/4] Probing upstream translation release & Master database...", flush=True)
             mod_tag, mod_zip_url = _probe_mod_release(session, owner, repo, mod_dir)
-            diff_sha = _probe_diff_sha(session, diff_owner, diff_repo, diff_branch, diff_dir)
-            print(f"  Upstream mod: {mod_tag} | gakumasu-diff: {diff_sha[:12]}", flush=True)
+            master_manifest = _probe_master(cfg)
+            master_version = master_manifest["version"]
+            print(f"  Upstream mod: {mod_tag} | Master: {master_version}", flush=True)
 
             current_manifest = {
                 "octo_revision": int(db.revision),
                 "mod_version": mod_tag,
-                "gkm_diff_sha": diff_sha,
+                "master_version": master_version,
             }
             marker = cache_dir / "nothing_to_translate"
+            # Stateless CI runners do not cache server/master across runs, so an explicit
+            # PREVIOUS_MASTER_VERSION baseline from the last release can skip Stage 1 directly.
+            has_ci_master_baseline = bool((os.environ.get("PREVIOUS_MASTER_VERSION") or "").strip())
             if (
                 not _has_pending_checkpoint(cache_dir)
                 and _manifests_match(previous_manifest, current_manifest)
+                and (
+                    (has_ci_master_baseline and bool(validate_master_manifest(master_manifest)))
+                    or master_is_current(master_manifest, master_dir)
+                )
             ):
                 marker.write_text("", encoding="utf-8")
                 print(
-                    f"  All upstream sources unchanged (octo={db.revision}, mod={mod_tag}, diff={diff_sha[:12]}); skipping pipeline.",
+                    f"  All upstream sources unchanged (octo={db.revision}, mod={mod_tag}, master={master_version}); skipping pipeline.",
                     flush=True,
                 )
                 return False
@@ -352,28 +326,10 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> boo
             else:
                 print("  Skipping nightly fallback package (use_nightly=false)", flush=True)
 
-            diff_sha_file = diff_dir / ".commit_sha"
-            if (
-                diff_sha not in ("", "unknown", "local")
-                and diff_sha_file.exists()
-                and diff_sha_file.read_text(encoding="utf-8").strip() == diff_sha
-                and any(diff_dir.glob("*.yaml"))
-            ):
-                print(f"  gakumasu-diff already at {diff_sha[:12]}", flush=True)
+            if sync_master(session, master_manifest, master_dir):
+                print(f"  Exported Master {master_version} to {master_dir}", flush=True)
             else:
-                try:
-                    diff_zip_url = f"https://github.com/{diff_owner}/{diff_repo}/archive/refs/heads/{diff_branch}.zip"
-                    print(f"  Downloading gakumasu-diff ({diff_sha[:12]})...", flush=True)
-                    extract_zip_atomically(
-                        download_bytes(diff_zip_url, session=session, timeout=180.0), diff_dir
-                    )
-                    if diff_sha not in ("", "unknown", "local"):
-                        (diff_dir / ".commit_sha").write_text(diff_sha, encoding="utf-8")
-                    print(f"  Extracted to {diff_dir}", flush=True)
-                except Exception as error:
-                    if not any(diff_dir.glob("*.yaml")):
-                        raise
-                    print(f"  [WARN] gakumasu-diff refresh failed; using cached YAML: {error}", flush=True)
+                print(f"  Master already at {master_version}", flush=True)
 
             _write_json_atomic(cache_dir / "staged_source_manifest.json", current_manifest)
             return True
@@ -384,7 +340,27 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> boo
 
 
 def main() -> None:
-    run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--master-only",
+        action="store_true",
+        help="Only synchronize Master YAML to <server_cache>/master",
+    )
+    args = parser.parse_args()
+    if not args.master_only:
+        run()
+        return
+    cfg = load_config()
+    paths = resolve_paths(cfg)
+    manifest = _probe_master(cfg)
+    master_dir = paths["server_cache"] / "master"
+    session = create_session()
+    try:
+        changed = sync_master(session, manifest, master_dir)
+    finally:
+        session.close()
+    status = "Exported" if changed else "Already cached"
+    print(f"{status} Master {manifest['version']}: {master_dir}", flush=True)
 
 
 if __name__ == "__main__":

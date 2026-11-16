@@ -1,0 +1,45 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_plan_type_gen.proto";
+import "client/enums/pvp_rate_stage_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message PvpRateConfig {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string description = 2;
+  int32 vocal = 3;
+  int32 dance = 4;
+  int32 visual = 5;
+  string examSettingId = 6 [(client.master.common.fk) = "ExamSetting:id"];
+  string produceExamBattleScoreConfigId = 7 [(client.master.common.fk) = "ProduceExamBattleScoreConfig:id"];
+  int32 examBattleFirstRankBonusPermil = 8;
+  string pvpRateCommonProduceCardId = 9 [(client.master.common.fk) = "PvpRateCommonProduceCard:id"];
+  string winTimelineAssetId = 10;
+  string loseTimelineAssetId = 11;
+  int32 startTimelineInitialTimePermil = 12;
+  string topAssetId = 13;
+  repeated .client.master.PvpRateConfig.Stage stages = 199;
+  message Stage {
+    .client.enums.PvpRateStageType stageType = 1;
+    .client.enums.ProducePlanType planType = 2;
+    int32 turn = 3;
+    string produceItemId = 4 [(client.master.common.fk) = "ProduceItem:id"];
+    repeated string produceItemIds = 9 [(client.master.common.fk) = "ProduceItem:id"];
+    string produceExamGimmickEffectGroupId = 5 [(client.master.common.fk) = "ProduceExamGimmickEffectGroup:id"];
+    string bgmAssetId = 6;
+    string startTimelineAssetId = 7;
+    string examTimelineAssetId = 8;
+    int32 vocal = 20;
+    int32 dance = 21;
+    int32 visual = 22;
+    string produceExamBattleScoreConfigId = 30 [(client.master.common.fk) = "ProduceExamBattleScoreConfig:id"];
+  }
+  message StageList {
+    repeated .client.master.PvpRateConfig.Stage list = 1;
+  }
+}
+message PvpRateConfigList {
+  repeated .client.master.PvpRateConfig list = 1;
+}

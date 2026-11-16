@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum TipsType {
+  TipsType_Unknown = 0;
+  TipsType_CharacterDetail = 1;
+  TipsType_CharacterGossip = 2;
+  TipsType_World = 3;
+  TipsType_Help = 4;
+  TipsType_Comic = 5;
+}

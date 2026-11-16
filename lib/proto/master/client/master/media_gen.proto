@@ -1,0 +1,29 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/four_panel_comic_series_gen.proto";
+import "client/enums/media_movie_type_gen.proto";
+import "client/enums/media_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message Media {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  .client.enums.MediaType mediaType = 3;
+  string assetId = 4;
+  string thumbnailAssetId = 5;
+  string viewConditionSetId = 6 [(client.master.common.fk) = "ConditionSet:id"];
+  repeated string characterIds = 7 [(client.master.common.fk) = "Character:id"];
+  string externalUrl = 8;
+  int32 fourPanelComicEpisode = 9;
+  string caption = 10;
+  .client.enums.FourPanelComicSeries fourPanelComicSeries = 11;
+  .client.enums.MediaMovieType mediaMovieType = 12;
+  int64 startTime = 100;
+  int64 endTime = 101;
+  int32 order = 102;
+}
+message MediaList {
+  repeated .client.master.Media list = 1;
+}

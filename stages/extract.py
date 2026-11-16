@@ -139,7 +139,7 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> lis
     mod_res = resolved["mod_cache"] / "local-files" / "resource"
     nightly_root = resolved["nightly_mod_cache"]
     nightly_res = nightly_root / "local-files" / "resource"
-    master_dir = resolved["gkm_diff"]
+    master_dir = resolved["server_cache"] / "master"
     mod_master = resolved["mod_cache"] / "local-files" / "masterTrans"
     mod_generic = resolved["mod_cache"] / "local-files" / "genericTrans"
 

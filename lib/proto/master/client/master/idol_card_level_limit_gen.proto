@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/idol_card_level_limit_rank_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message IdolCardLevelLimit {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  .client.enums.IdolCardLevelLimitRank rank = 2 [(client.master.common.pk) = true];
+  string consumptionSetId = 3 [(client.master.common.fk) = "ConsumptionSet:id"];
+}
+message IdolCardLevelLimitList {
+  repeated .client.master.IdolCardLevelLimit list = 1;
+}

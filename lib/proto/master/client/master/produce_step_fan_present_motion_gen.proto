@@ -1,0 +1,18 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_step_fan_present_motion_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceStepFanPresentMotion {
+  option (client.master.common.table) = true;
+  string characterId = 1 [(client.master.common.pk) = true, (client.master.common.fk) = "Character:id"];
+  .client.enums.ProduceStepFanPresentMotionType motionType = 2 [(client.master.common.pk) = true];
+  int32 number = 3 [(client.master.common.pk) = true];
+  repeated string facialAssetIds = 4;
+  repeated string bodyAssetIds = 5;
+  string voiceAssetId = 6;
+}
+message ProduceStepFanPresentMotionList {
+  repeated .client.master.ProduceStepFanPresentMotion list = 1;
+}

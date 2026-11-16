@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum SkillRarity {
+  SkillRarity_Unknown = 0;
+  SkillRarity_R = 1;
+  SkillRarity_SR = 2;
+  SkillRarity_SSR = 3;
+  SkillRarity_UR = 4;
+}

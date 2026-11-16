@@ -10,4 +10,6 @@ dependencies = [
     "requests>=2.34.2",
     "urllib3>=2.7.0",
     "protobuf>=4.25.0",
+    "h2>=4.2.0",
+    "sqlcipher3>=0.6.5",
 ]

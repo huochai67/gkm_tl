@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum GashaLimitType {
+  GashaLimitType_Unknown = 0;
+  GashaLimitType_None = 1;
+  GashaLimitType_Total = 2;
+  GashaLimitType_Daily = 3;
+  GashaLimitType_DailyAccumulation = 4;
+  GashaLimitType_DailyLoginAccumulation = 5;
+}

@@ -1,0 +1,31 @@
+syntax = "proto3";
+package client.master;
+import "client/common/reward_gen.proto";
+import "client/enums/mission_type_gen.proto";
+import "client/enums/tutorial_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message MainTask {
+  option (client.master.common.table) = true;
+  string mainTaskGroupId = 1 [(client.master.common.pk) = true, (client.master.common.fk) = "MainTaskGroup:id"];
+  int32 number = 2 [(client.master.common.pk) = true];
+  string title = 4;
+  string description = 5;
+  string homeDescription = 6;
+  .client.enums.MissionType missionType = 8;
+  repeated string targetIds1 = 9;
+  repeated string targetIds2 = 10;
+  repeated string targetIds3 = 11;
+  int32 targetValue = 12;
+  string missionId = 13 [(client.master.common.fk) = "Mission:id"];
+  int32 threshold = 14;
+  string viewConditionSetId = 15 [(client.master.common.fk) = "ConditionSet:id"];
+  string unlockConditionSetId = 16 [(client.master.common.fk) = "ConditionSet:id"];
+  repeated .client.common.Reward rewards = 20;
+  repeated .client.common.Reward additionalRewards = 24;
+  .client.enums.TutorialType unlockFeatureTutorialType = 25;
+}
+message MainTaskList {
+  repeated .client.master.MainTask list = 1;
+}

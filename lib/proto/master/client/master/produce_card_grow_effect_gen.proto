@@ -1,0 +1,30 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/exam_cost_type_gen.proto";
+import "client/enums/produce_card_grow_effect_type_gen.proto";
+import "client/enums/produce_card_move_effect_trigger_type_gen.proto";
+import "client/enums/produce_card_move_position_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceCardGrowEffect {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  .client.enums.ProduceCardGrowEffectType effectType = 6;
+  .client.enums.ExamCostType costType = 7;
+  int32 value = 8;
+  string playProduceExamTriggerId = 9 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  string playEffectProduceExamTriggerId = 10 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  repeated string targetPlayEffectProduceExamTriggerIds = 11 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  string playProduceExamEffectId = 12 [(client.master.common.fk) = "ProduceExamEffect:id"];
+  repeated string targetPlayProduceExamEffectIds = 13 [(client.master.common.fk) = "ProduceExamEffect:id"];
+  string produceCardStatusEnchantId = 14 [(client.master.common.fk) = "ProduceCardStatusEnchant:id"];
+  .client.enums.ProduceCardMovePositionType playMovePositionType = 15;
+  repeated string effectGroupIds = 16 [(client.master.common.fk) = "EffectGroup:id"];
+  .client.enums.ProduceCardMoveEffectTriggerType moveEffectTriggerType = 20;
+  repeated string moveProduceExamTriggerIds = 21 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  repeated string moveProduceExamEffectIds = 22 [(client.master.common.fk) = "ProduceExamEffect:id"];
+}
+message ProduceCardGrowEffectList {
+  repeated .client.master.ProduceCardGrowEffect list = 1;
+}

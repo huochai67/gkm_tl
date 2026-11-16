@@ -1,0 +1,17 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_schedule_location_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceScheduleBackground {
+  option (client.master.common.table) = true;
+  .client.enums.ProduceScheduleLocationType locationType = 1 [(client.master.common.pk) = true];
+  string backgroundAssetId = 2;
+  string sceneLayoutId = 3;
+  string monitorMovieId = 4;
+  repeated string produceGroupIds = 5 [(client.master.common.fk) = "ProduceGroup:id"];
+}
+message ProduceScheduleBackgroundList {
+  repeated .client.master.ProduceScheduleBackground list = 1;
+}

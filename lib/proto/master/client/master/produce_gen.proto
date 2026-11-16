@@ -1,0 +1,40 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_select_screen_order_type_gen.proto";
+import "client/enums/produce_split_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message Produce {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  int32 baseStepLevel = 3;
+  int32 maxRefreshCount = 7;
+  .client.enums.ProduceSelectScreenOrderType produceSelectScreenOrderType = 10;
+  string challengeViewConditionSetId = 11 [(client.master.common.fk) = "ConditionSet:id"];
+  string viewConditionSetId = 12 [(client.master.common.fk) = "ConditionSet:id"];
+  string unlockConditionSetId = 13 [(client.master.common.fk) = "ConditionSet:id"];
+  string examSettingId = 19 [(client.master.common.fk) = "ExamSetting:id"];
+  string produceSettingId = 20 [(client.master.common.fk) = "ProduceSetting:id"];
+  int32 idolCardParameterGrowthLimit = 21;
+  int32 maxProduceEventCharacterGrowthNumber = 22;
+  int32 steps = 23;
+  int32 actionPointQuantity = 24;
+  string assetId = 25;
+  string produceNavigationNormalId = 26 [(client.master.common.fk) = "ProduceNavigation:id"];
+  string produceNavigationAuditionId = 27 [(client.master.common.fk) = "ProduceNavigation:id"];
+  string produceNavigationLoseId = 28 [(client.master.common.fk) = "ProduceNavigation:id"];
+  string gradientColor1 = 30;
+  string gradientColor2 = 31;
+  repeated string easyProduceItemIds = 32 [(client.master.common.fk) = "ProduceItem:id"];
+  string easyConditionSetId = 33 [(client.master.common.fk) = "ConditionSet:id"];
+  string easyProduceConditionSetId = 34 [(client.master.common.fk) = "ProduceConditionSet:id"];
+  .client.enums.ProduceSplitType produceSplitType = 35;
+  string splitPairProduceId = 36 [(client.master.common.fk) = "Produce:id"];
+  string selectionMemoryEmbedProduceCardId = 41 [(client.master.common.fk) = "ExamContestEmbedProduceCard:id"];
+  int32 order = 99;
+}
+message ProduceList {
+  repeated .client.master.Produce list = 1;
+}

@@ -1,0 +1,24 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceExamBattleConfig {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  int32 turn = 3;
+  int32 vocal = 4;
+  int32 dance = 5;
+  int32 visual = 6;
+  bool isStaticTurnParameterType = 7;
+  string produceExamBattleScoreConfigId = 8 [(client.master.common.fk) = "ProduceExamBattleScoreConfig:id"];
+  int32 vocalExcellent = 20;
+  int32 danceExcellent = 21;
+  int32 visualExcellent = 22;
+  int32 vocalBad = 23;
+  int32 danceBad = 24;
+  int32 visualBad = 25;
+}
+message ProduceExamBattleConfigList {
+  repeated .client.master.ProduceExamBattleConfig list = 1;
+}

@@ -1,0 +1,32 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/live_type_gen.proto";
+import "client/enums/produce_live_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceLive {
+  option (client.master.common.table) = true;
+  string musicId = 1 [(client.master.common.pk) = true, (client.master.common.fk) = "Music:id"];
+  .client.enums.ProduceLiveType type = 2 [(client.master.common.pk) = true];
+  string forceUnlockConditionSetId = 4 [(client.master.common.fk) = "ConditionSet:id"];
+  string unlockConditionSetId = 5 [(client.master.common.fk) = "ConditionSet:id"];
+  string thumbnailAssetId = 6;
+  string environmentAssetId = 7;
+  string timelineAssetId = 8;
+  string beforeAdvAssetId = 9;
+  string afterAdvAssetId = 10;
+  string liveMusicAssetId = 11;
+  repeated string motionAssetIds = 12;
+  repeated string unitLiveThumbnailAssetCharacterIds = 13 [(client.master.common.fk) = "Character:id"];
+  repeated string unitLiveThumbnailAssetIds = 14;
+  string liveOverrideAssetId = 15;
+  repeated string additionalActorAssetIds = 16;
+  string costumeId = 20 [(client.master.common.fk) = "Costume:id"];
+  string costumeHeadId = 21 [(client.master.common.fk) = "CostumeHead:id"];
+  .client.enums.LiveType liveType = 22;
+  string liveAdditionalAssetId = 23 [(client.master.common.fk) = "LiveAdditionalAsset:id"];
+}
+message ProduceLiveList {
+  repeated .client.master.ProduceLive list = 1;
+}

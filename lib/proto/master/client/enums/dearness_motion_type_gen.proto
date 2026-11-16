@@ -1,0 +1,16 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum DearnessMotionType {
+  DearnessMotionType_Unknown = 0;
+  DearnessMotionType_Wait1 = 1;
+  DearnessMotionType_Wait2 = 2;
+  DearnessMotionType_Reaction = 3;
+  DearnessMotionType_ReactionOnce = 4;
+  DearnessMotionType_WaitLookAround = 5;
+  DearnessMotionType_MultipleTaps = 6;
+  DearnessMotionType_Transition = 7;
+  DearnessMotionType_WaitOnce = 8;
+  DearnessMotionType_WaitLoop = 9;
+}

@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ExamActionType {
+  ExamActionType_Unknown = 0;
+  ExamActionType_UseHand = 1;
+  ExamActionType_UseDrink = 2;
+  ExamActionType_TurnEnd = 3;
+  ExamActionType_EffectCardSelect = 4;
+}

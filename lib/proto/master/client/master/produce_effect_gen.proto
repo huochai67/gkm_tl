@@ -1,0 +1,36 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_effect_type_gen.proto";
+import "client/enums/produce_pick_range_type_gen.proto";
+import "client/enums/produce_resource_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceEffect {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  .client.enums.ProduceEffectType produceEffectType = 2;
+  int32 effectValueMin = 4;
+  int32 effectValueMax = 5;
+  .client.enums.ProduceResourceType produceResourceType = 7;
+  repeated .client.master.ProduceEffect.ProduceReward produceRewards = 11;
+  string produceCardSearchId = 12 [(client.master.common.fk) = "ProduceCardSearch:id"];
+  string produceExamStatusEnchantId = 13 [(client.master.common.fk) = "ProduceExamStatusEnchant:id"];
+  string produceStepEventDetailId = 14 [(client.master.common.fk) = "ProduceStepEventDetail:id"];
+  .client.enums.ProducePickRangeType pickRangeType = 15;
+  int32 pickCountMin = 16;
+  int32 pickCountMax = 17;
+  bool isResearch = 30;
+  bool isProduceCardChangeDirectUpgradeCount = 31;
+  message ProduceReward {
+    .client.enums.ProduceResourceType resourceType = 1;
+    string resourceId = 2;
+    int32 resourceLevel = 3;
+  }
+  message ProduceRewardList {
+    repeated .client.master.ProduceEffect.ProduceReward list = 1;
+  }
+}
+message ProduceEffectList {
+  repeated .client.master.ProduceEffect list = 1;
+}

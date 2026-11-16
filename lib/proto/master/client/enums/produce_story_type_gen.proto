@@ -1,0 +1,16 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceStoryType {
+  ProduceStoryType_Unknown = 0;
+  ProduceStoryType_Dearness = 1;
+  ProduceStoryType_Character = 2;
+  ProduceStoryType_CharacterGrowth = 3;
+  ProduceStoryType_IdolCard = 4;
+  ProduceStoryType_SupportCard = 5;
+  ProduceStoryType_StepActivityEvent = 6;
+  ProduceStoryType_StepSchoolEvent = 7;
+  ProduceStoryType_Campaign = 8;
+  ProduceStoryType_StepBusinessEvent = 9;
+}

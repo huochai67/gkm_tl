@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum TutorialNavigationPositionType {
+  TutorialNavigationPositionType_Unknown = 0;
+  TutorialNavigationPositionType_Top = 1;
+  TutorialNavigationPositionType_Upper = 2;
+  TutorialNavigationPositionType_Middle = 3;
+  TutorialNavigationPositionType_Lower = 4;
+  TutorialNavigationPositionType_Bottom = 5;
+}

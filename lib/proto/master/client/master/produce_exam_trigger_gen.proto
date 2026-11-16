@@ -1,0 +1,35 @@
+syntax = "proto3";
+package client.master;
+import "client/common/produce_gen.proto";
+import "client/enums/produce_card_move_position_type_gen.proto";
+import "client/enums/produce_exam_effect_type_gen.proto";
+import "client/enums/produce_exam_field_status_type_gen.proto";
+import "client/enums/produce_exam_phase_type_gen.proto";
+import "client/enums/produce_exam_trigger_check_type_gen.proto";
+import "client/enums/produce_step_lesson_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceExamTrigger {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  repeated .client.enums.ProduceExamPhaseType phaseTypes = 2;
+  repeated int32 phaseValues = 4;
+  repeated .client.enums.ProduceExamTriggerCheckType fieldStatusCheckTypes = 5;
+  repeated .client.enums.ProduceExamFieldStatusType fieldStatusTypes = 6;
+  repeated int32 fieldStatusValues = 7;
+  repeated string fieldStatusProduceCardSearchIds = 8 [(client.master.common.fk) = "ProduceCardSearch:id"];
+  string produceCardSearchId = 9 [(client.master.common.fk) = "ProduceCardSearch:id"];
+  int32 upperSearchCount = 10;
+  int32 lowerSearchCount = 11;
+  .client.enums.ProduceCardMovePositionType cardMovePositionType = 12;
+  repeated .client.enums.ProduceExamEffectType effectTypes = 13;
+  .client.enums.ProduceStepLessonType lessonType = 14;
+  repeated .client.common.ProduceDescriptionSegment produceDescriptions = 16;
+  repeated .client.common.ProduceDescriptionSegment playProduceDescriptions = 17;
+  repeated .client.common.ProduceDescriptionSegment playEffectProduceDescriptions = 18;
+  repeated .client.common.ProduceDescriptionSegment examMissionProduceDescriptions = 19;
+}
+message ProduceExamTriggerList {
+  repeated .client.master.ProduceExamTrigger list = 1;
+}

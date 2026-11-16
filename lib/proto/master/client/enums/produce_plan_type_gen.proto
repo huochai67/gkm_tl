@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProducePlanType {
+  ProducePlanType_Unknown = 0;
+  ProducePlanType_Common = 1;
+  ProducePlanType_Plan1 = 2;
+  ProducePlanType_Plan2 = 3;
+  ProducePlanType_Plan3 = 4;
+  ProducePlanType_Plan4 = 5;
+}

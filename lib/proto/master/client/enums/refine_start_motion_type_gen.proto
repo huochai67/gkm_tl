@@ -1,0 +1,9 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum RefineStartMotionType {
+  RefineStartMotionType_Unknown = 0;
+  RefineStartMotionType_Reaction = 1;
+  RefineStartMotionType_Wait = 2;
+}

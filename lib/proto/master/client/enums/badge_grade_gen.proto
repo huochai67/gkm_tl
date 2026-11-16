@@ -1,0 +1,17 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum BadgeGrade {
+  BadgeGrade_Unknown = 0;
+  BadgeGrade_1 = 1;
+  BadgeGrade_2 = 2;
+  BadgeGrade_3 = 3;
+  BadgeGrade_4 = 4;
+  BadgeGrade_5 = 5;
+  BadgeGrade_6 = 6;
+  BadgeGrade_7 = 7;
+  BadgeGrade_8 = 8;
+  BadgeGrade_9 = 9;
+  BadgeGrade_10 = 10;
+}

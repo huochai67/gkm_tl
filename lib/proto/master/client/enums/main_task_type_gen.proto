@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum MainTaskType {
+  MainTaskType_Unknown = 0;
+  MainTaskType_MainStory = 1;
+  MainTaskType_Producer = 2;
+  MainTaskType_Producer2 = 3;
+  MainTaskType_Producer3 = 4;
+  MainTaskType_Producer4 = 5;
+}

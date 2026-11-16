@@ -1,0 +1,16 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message EventStoryCampaign {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string description = 2;
+  repeated string storyGroupIds = 5 [(client.master.common.fk) = "StoryGroup:id"];
+  int64 startTime = 10;
+  int64 endTime = 11;
+}
+message EventStoryCampaignList {
+  repeated .client.master.EventStoryCampaign list = 1;
+}

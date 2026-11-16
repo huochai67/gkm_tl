@@ -1,0 +1,20 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message RefineSetting {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  int32 minInitialProduceCardCount = 2;
+  string examContestEmbedProduceCardID = 3;
+  string examSettingID = 4;
+  int32 produceDrinkLimitCount = 5;
+  int32 auditionContinueCount = 6;
+  int32 lessonContinueCount = 7;
+  int32 refineActionSubProduceCardSwapCount = 11;
+  string customizeRefineStepSetupCostID = 28;
+}
+message RefineSettingList {
+  repeated .client.master.RefineSetting list = 1;
+}

@@ -1,0 +1,22 @@
+syntax = "proto3";
+package client.master;
+import "client/common/reward_gen.proto";
+import "client/enums/produce_exam_effect_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message SeminarExamTransition {
+  option (client.master.common.table) = true;
+  .client.enums.ProduceExamEffectType examEffectType = 1 [(client.master.common.pk) = true];
+  int32 isLessonInt = 3 [(client.master.common.pk) = true];
+  string description = 4;
+  string seminarExamGroupId = 5 [(client.master.common.fk) = "SeminarExamGroup:id"];
+  string seminarExamId = 6 [(client.master.common.fk) = "SeminarExam:id:seminarExamGroupId"];
+  string seminarExamGroupName = 7;
+  string seminarExamName = 8;
+  repeated string produceIds = 9 [(client.master.common.fk) = "Produce:id"];
+  repeated .client.common.Reward rewards = 10;
+}
+message SeminarExamTransitionList {
+  repeated .client.master.SeminarExamTransition list = 1;
+}

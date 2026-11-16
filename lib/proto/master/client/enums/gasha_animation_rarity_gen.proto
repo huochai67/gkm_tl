@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum GashaAnimationRarity {
+  GashaAnimationRarity_Unknown = 0;
+  GashaAnimationRarity_R = 1;
+  GashaAnimationRarity_SR = 2;
+  GashaAnimationRarity_SSR = 3;
+  GashaAnimationRarity_PickupSSRIdolCard = 4;
+}

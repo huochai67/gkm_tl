@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceDrinkRarity {
+  ProduceDrinkRarity_Unknown = 0;
+  ProduceDrinkRarity_N = 1;
+  ProduceDrinkRarity_R = 2;
+  ProduceDrinkRarity_SR = 3;
+  ProduceDrinkRarity_SSR = 4;
+}

@@ -1,0 +1,21 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceEventCharacterType {
+  ProduceEventCharacterType_Unknown = 0;
+  ProduceEventCharacterType_Opening = 1;
+  ProduceEventCharacterType_AfterStep1 = 2;
+  ProduceEventCharacterType_BeforeAuditionMid1 = 3;
+  ProduceEventCharacterType_AfterAuditionMid1 = 4;
+  ProduceEventCharacterType_AfterStep2 = 5;
+  ProduceEventCharacterType_BeforeAuditionMid2 = 6;
+  ProduceEventCharacterType_AfterAuditionMid2 = 7;
+  ProduceEventCharacterType_BeforeAuditionFinal = 8;
+  ProduceEventCharacterType_AfterAuditionFinal = 9;
+  ProduceEventCharacterType_Failure = 10;
+  ProduceEventCharacterType_Ending = 11;
+  ProduceEventCharacterType_AfterStepBeforeAuditionMid1 = 12;
+  ProduceEventCharacterType_AfterStepBeforeAuditionMid2 = 13;
+  ProduceEventCharacterType_AfterStepBeforeAuditionFinal = 14;
+}

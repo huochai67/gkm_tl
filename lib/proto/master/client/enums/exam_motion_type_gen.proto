@@ -1,0 +1,16 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ExamMotionType {
+  ExamMotionType_Unknown = 0;
+  ExamMotionType_ParameterUp = 1;
+  ExamMotionType_ParameterUpLarge = 2;
+  ExamMotionType_BlockAdd = 3;
+  ExamMotionType_Buff = 4;
+  ExamMotionType_Debuff = 5;
+  ExamMotionType_Wait = 6;
+  ExamMotionType_NoMotionUseDrink = 7;
+  ExamMotionType_WaitOnce = 8;
+  ExamMotionType_Metamorphose = 9;
+}

@@ -1,0 +1,22 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message MissionPass {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  string description = 3;
+  string assetId = 4;
+  string missionPassPointId = 5 [(client.master.common.fk) = "MissionPassPoint:id"];
+  string premiumPassShopItemId = 6 [(client.master.common.fk) = "ShopItem:id"];
+  string viewConditionSetId = 7 [(client.master.common.fk) = "ConditionSet:id"];
+  string unlockConditionSetId = 8 [(client.master.common.fk) = "ConditionSet:id"];
+  int64 startTime = 11;
+  int64 endTime = 12;
+  int32 order = 99;
+}
+message MissionPassList {
+  repeated .client.master.MissionPass list = 1;
+}

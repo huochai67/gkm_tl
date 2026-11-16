@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_effect_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceDescriptionProduceEffect {
+  option (client.master.common.table) = true;
+  .client.enums.ProduceEffectType type = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  string produceDescriptionLabelId = 10 [(client.master.common.fk) = "ProduceDescriptionLabel:id"];
+}
+message ProduceDescriptionProduceEffectList {
+  repeated .client.master.ProduceDescriptionProduceEffect list = 1;
+}

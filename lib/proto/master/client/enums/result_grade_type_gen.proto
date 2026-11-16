@@ -1,0 +1,13 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ResultGradeType {
+  ResultGradeType_Unknown = 0;
+  ResultGradeType_ProduceScore = 1;
+  ResultGradeType_MemoryParameter = 3;
+  ResultGradeType_ProduceIdolCardParameter = 5;
+  ResultGradeType_ProduceVoteCount = 6;
+  ResultGradeType_ProduceStar = 7;
+  ResultGradeType_RefineParameter = 8;
+}

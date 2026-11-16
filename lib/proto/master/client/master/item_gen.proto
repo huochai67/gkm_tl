@@ -1,0 +1,59 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/exchange_type_gen.proto";
+import "client/enums/idol_card_rarity_gen.proto";
+import "client/enums/item_rarity_gen.proto";
+import "client/enums/item_type_gen.proto";
+import "client/enums/support_card_rarity_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message Item {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  string description = 3;
+  string acquisitionRouteDescription = 4;
+  string assetId = 5;
+  .client.enums.ItemType type = 6;
+  .client.enums.ItemRarity rarity = 7;
+  int64 commonLimitTime = 8;
+  int32 personalLimitDay = 9;
+  int32 sellPrice = 10;
+  int32 effectValue = 11;
+  bool viewWithoutPossession = 12;
+  .client.enums.ExchangeType exchangeType = 13;
+  string exchangeId = 14 [(client.master.common.fk) = "Exchange:id"];
+  string gashaId = 15 [(client.master.common.fk) = "Gasha:id"];
+  string coinGashaId = 16 [(client.master.common.fk) = "CoinGasha:id"];
+  string shopCoinGashaId = 17 [(client.master.common.fk) = "CoinGasha:id"];
+  string storyEventId = 20 [(client.master.common.fk) = "StoryEvent:id"];
+  string produceHighScoreEventId = 21 [(client.master.common.fk) = "ProduceHighScore:id"];
+  string tourEventId = 26 [(client.master.common.fk) = "Tour:id"];
+  string researchEventId = 27 [(client.master.common.fk) = "Research:id"];
+  string produceGrowthPanelSheetId = 28 [(client.master.common.fk) = "ProduceGrowthPanelSheet:id"];
+  .client.enums.IdolCardRarity idolCardRarity = 22;
+  .client.enums.SupportCardRarity supportCardRarity = 23;
+  string characterId = 24 [(client.master.common.fk) = "Character:id"];
+  repeated .client.master.Item.Gasha gashas = 25;
+  string viewConditionSetId = 30 [(client.master.common.fk) = "ConditionSet:id"];
+  string unlockConditionSetId = 31 [(client.master.common.fk) = "ConditionSet:id"];
+  int64 startTime = 32;
+  int64 endTime = 33;
+  int32 order = 99;
+  message Gasha {
+    string id = 1 [(client.master.common.fk) = "Gasha:id"];
+    string bannerAssetId = 2;
+    bool hasFixReward = 3;
+    string viewConditionSetId = 4 [(client.master.common.fk) = "ConditionSet:id"];
+    string unlockConditionSetId = 5 [(client.master.common.fk) = "ConditionSet:id"];
+    int64 startTime = 6;
+    int64 endTime = 7;
+  }
+  message GashaList {
+    repeated .client.master.Item.Gasha list = 1;
+  }
+}
+message ItemList {
+  repeated .client.master.Item list = 1;
+}

@@ -110,7 +110,6 @@ def _temp_paths(root: Path) -> dict[str, Path]:
         "server_cache": cache_dir / "server",
         "mod_cache": cache_dir / "mod",
         "nightly_mod_cache": cache_dir / "nightly",
-        "gkm_diff": cache_dir / "gkm-diff",
         "output": root / "output",
     }
 
@@ -340,7 +339,7 @@ class ResourceRegressionTests(unittest.TestCase):
             paths = _temp_paths(root)
             (paths["server_cache"] / "res_raw").mkdir(parents=True)
             (paths["mod_cache"] / "local-files" / "resource").mkdir(parents=True)
-            (paths["gkm_diff"]).mkdir(parents=True)
+            (paths["server_cache"] / "master").mkdir(parents=True)
 
             # Server inserted a [wait] at line 1 AND a brand-new [message] at line 3.
             (paths["server_cache"] / "res_raw" / "adv_shift.txt").write_text(
@@ -854,6 +853,37 @@ class MasterRegressionTests(unittest.TestCase):
 
 
 class DownloadRegressionTests(unittest.TestCase):
+    def test_master_manifest_requires_complete_fingerprint(self):
+        current = {"octo_revision": 100, "mod_version": "v1", "master_version": "master-new"}
+        previous = {"octo_revision": 100, "mod_version": "v1", "gkm_diff_sha": "legacy-sha"}
+        self.assertFalse(download._manifests_match(previous, current))
+        self.assertFalse(download._manifests_match({"octo_revision": 100}, current))
+        self.assertTrue(download._manifests_match(dict(current), current))
+
+    def test_master_sync_failure_does_not_advance_completed_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = _temp_paths(Path(directory))
+            paths["cache_dir"].mkdir(parents=True)
+            previous = {"octo_revision": 100, "mod_version": "v1", "master_version": "old"}
+            state_path = paths["cache_dir"] / "source_manifest.json"
+            state_path.write_text(json.dumps(previous), encoding="utf-8")
+            (paths["mod_cache"] / "local-files").mkdir(parents=True)
+            (paths["mod_cache"] / "version.txt").write_text("v1", encoding="utf-8")
+            db = octop.Database(revision=100, urlFormat="https://example/{o}")
+            with (
+                patch.object(download, "OctoClient") as client,
+                patch.object(download, "_probe_mod_release", return_value=("v1", None)),
+                patch.object(download, "_probe_master", return_value={"version": "new", "packs": []}),
+                patch.object(download, "sync_master", side_effect=RuntimeError("download failed")),
+            ):
+                client.return_value.load_local_db.return_value = None
+                client.return_value.fetch_database.return_value = db
+                client.return_value.download_adv_txts.return_value = 0
+                with self.assertRaisesRegex(RuntimeError, "download failed"):
+                    download.run({"github": {"use_nightly": False}}, paths)
+            self.assertEqual(json.loads(state_path.read_text(encoding="utf-8")), previous)
+            self.assertFalse((paths["cache_dir"] / "staged_source_manifest.json").exists())
+
     def test_failed_asset_raises_download_error_and_redownloads_on_object_change(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -922,11 +952,16 @@ class DownloadRegressionTests(unittest.TestCase):
                     {
                         "octo_revision": 100,
                         "mod_version": "v1.0",
-                        "gkm_diff_sha": "aaa111",
+                        "master_version": "aaa111",
                     }
                 ),
                 encoding="utf-8",
             )
+            master_dir = paths["server_cache"] / "master"
+            master_dir.mkdir(parents=True)
+            (master_dir / "Work.yaml").write_text("[]", encoding="utf-8")
+            (master_dir / ".master_version").write_text("aaa111", encoding="utf-8")
+            manifest = {"version": "aaa111", "packs": [{"type": "Work", "download_url": "https://example/Work", "crypto_key": "ab" * 32}]}
 
             db = octop.Database(revision=100, urlFormat="https://assets/{o}")
             dl_called = False
@@ -955,7 +990,7 @@ class DownloadRegressionTests(unittest.TestCase):
             with (
                 patch.object(download, "OctoClient", FakeClient),
                 patch.object(download, "_probe_mod_release", return_value=("v1.0", "https://example/mod.zip")),
-                patch.object(download, "_probe_diff_sha", return_value="aaa111"),
+                patch.object(download, "_probe_master", return_value=manifest),
             ):
                 should_continue = download.run({"github": {"use_nightly": False}}, paths)
 
@@ -963,23 +998,53 @@ class DownloadRegressionTests(unittest.TestCase):
             self.assertFalse(dl_called)
             self.assertTrue((paths["cache_dir"] / "nothing_to_translate").exists())
 
-            # Now gakumasu-diff pushes delayed YAML (`bbb222`) while Octo revision stays 100!
+            # Master changes independently while the Octo revision stays 100.
             (paths["mod_cache"] / "local-files").mkdir(parents=True)
             (paths["mod_cache"] / "version.txt").write_text("v1.0", encoding="utf-8")
-            (paths["gkm_diff"]).mkdir(parents=True)
-            (paths["gkm_diff"] / "Work.yaml").write_text("[]", encoding="utf-8")
-            (paths["gkm_diff"] / ".commit_sha").write_text("bbb222", encoding="utf-8")
+            (master_dir / ".master_version").write_text("bbb222", encoding="utf-8")
+            manifest["version"] = "bbb222"
 
             with (
                 patch.object(download, "OctoClient", FakeClient),
                 patch.object(download, "_probe_mod_release", return_value=("v1.0", "https://example/mod.zip")),
-                patch.object(download, "_probe_diff_sha", return_value="bbb222"),
+                patch.object(download, "_probe_master", return_value=manifest),
             ):
                 should_continue = download.run({"github": {"use_nightly": False}}, paths)
 
             self.assertTrue(should_continue)
             self.assertTrue(dl_called)
             self.assertFalse((paths["cache_dir"] / "nothing_to_translate").exists())
+
+    def test_ci_previous_env_baseline_skips_without_local_master_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            paths = _temp_paths(Path(directory))
+            paths["cache_dir"].mkdir(parents=True)
+            manifest = {
+                "version": "aaa111",
+                "packs": [{"type": "Work", "download_url": "https://example/Work", "crypto_key": "ab" * 32}],
+            }
+            db = octop.Database(revision=100, urlFormat="https://assets/{o}")
+            with (
+                patch.dict(
+                    "os.environ",
+                    {
+                        "PREVIOUS_OCTO_REVISION": "100",
+                        "PREVIOUS_MOD_VERSION": "v1.0",
+                        "PREVIOUS_MASTER_VERSION": "aaa111",
+                    },
+                ),
+                patch.object(download, "OctoClient") as client,
+                patch.object(download, "_probe_mod_release", return_value=("v1.0", "https://example/mod.zip")),
+                patch.object(download, "_probe_master", return_value=manifest),
+                patch.object(download, "sync_master") as sync_mock,
+            ):
+                client.return_value.load_local_db.return_value = None
+                client.return_value.fetch_database.return_value = db
+                should_continue = download.run({"github": {"use_nightly": False}}, paths)
+            self.assertFalse(should_continue)
+            self.assertTrue((paths["cache_dir"] / "nothing_to_translate").exists())
+            client.return_value.download_adv_txts.assert_not_called()
+            sync_mock.assert_not_called()
 
     def test_nightly_fills_untranslated_and_missing_primary_entries(self):
         primary = [
@@ -1256,9 +1321,10 @@ class OctoRegressionTests(unittest.TestCase):
             octo_dir.mkdir(parents=True)
             (paths["mod_cache"] / "local-files").mkdir(parents=True)
             (paths["mod_cache"] / "version.txt").write_text("v1.0", encoding="utf-8")
-            (paths["gkm_diff"]).mkdir(parents=True)
-            (paths["gkm_diff"] / "Work.yaml").write_text("[]", encoding="utf-8")
-            (paths["gkm_diff"] / ".commit_sha").write_text("aaa111", encoding="utf-8")
+            (paths["server_cache"] / "master").mkdir(parents=True)
+            (paths["server_cache"] / "master" / "Work.yaml").write_text("[]", encoding="utf-8")
+            (paths["server_cache"] / "master" / ".master_version").write_text("aaa111", encoding="utf-8")
+            manifest = {"version": "aaa111", "packs": [{"type": "Work", "download_url": "https://example/Work", "crypto_key": "ab" * 32}]}
 
             # Seed legacy OctoManifest.json at revision 86 with assetBundleList + non-ADV resource.
             seed_db = octop.Database(revision=86, urlFormat="https://cdn.example/{o}")
@@ -1316,7 +1382,7 @@ class OctoRegressionTests(unittest.TestCase):
                 patch.object(OctoClient, "fetch_database", fetch_unchanged),
                 patch("lib.octo.request_with_retry", fake_asset_dl),
                 patch.object(download, "_probe_mod_release", return_value=("v1.0", "https://example/mod.zip")),
-                patch.object(download, "_probe_diff_sha", return_value="aaa111"),
+                patch.object(download, "_probe_master", return_value=manifest),
             ):
                 self.assertTrue(download.run(cfg, paths))
 
@@ -1358,7 +1424,7 @@ class OctoRegressionTests(unittest.TestCase):
                 patch.object(OctoClient, "fetch_database", fetch_delta),
                 patch("lib.octo.request_with_retry", fake_asset_dl),
                 patch.object(download, "_probe_mod_release", return_value=("v1.0", "https://example/mod.zip")),
-                patch.object(download, "_probe_diff_sha", return_value="aaa111"),
+                patch.object(download, "_probe_master", return_value=manifest),
             ):
                 self.assertTrue(download.run(cfg, paths))
 
@@ -1388,7 +1454,7 @@ class OctoRegressionTests(unittest.TestCase):
                 patch.object(OctoClient, "fetch_database", fetch_inc_fail_then_full),
                 patch("lib.octo.request_with_retry", fake_asset_dl),
                 patch.object(download, "_probe_mod_release", return_value=("v1.0", "https://example/mod.zip")),
-                patch.object(download, "_probe_diff_sha", return_value="aaa111"),
+                patch.object(download, "_probe_master", return_value=manifest),
             ):
                 self.assertTrue(download.run(cfg, paths))
 
@@ -2191,8 +2257,8 @@ class PipelineEndToEndTests(unittest.TestCase):
             )
 
             # Master YAML adds brand-new record id2!
-            paths["gkm_diff"].mkdir(parents=True)
-            (paths["gkm_diff"] / "unit.yaml").write_text(
+            (paths["server_cache"] / "master").mkdir(parents=True)
+            (paths["server_cache"] / "master" / "unit.yaml").write_text(
                 "- id: id1\n  name: 既存\n- id: id2\n  name: 新ユニット\n",
                 encoding="utf-8",
             )
@@ -2284,6 +2350,8 @@ class LLMConfigAndBackendTests(unittest.TestCase):
                     "LLM_SKIP_CHANGED": "false",
                     "PATHS_CACHE_DIR": "/tmp/custom_gkm_cache",
                     "PATHS_SERVER_CACHE": "/tmp/other_disk/server",
+                    "MASTER_REFRESH_TOKEN": "test-refresh-token",
+                    "MASTER_APP_VERSION": "1.2.3",
                 },
             ):
                 config = load_config(str(path))
@@ -2295,7 +2363,9 @@ class LLMConfigAndBackendTests(unittest.TestCase):
         self.assertEqual(resolved["cache_dir"], Path("/tmp/custom_gkm_cache"))
         self.assertEqual(resolved["server_cache"], Path("/tmp/other_disk/server"))
         self.assertEqual(config["character_names"]["shro"], "筱泽广")
-        self.assertEqual(config["github"]["diff_branch"], "main")
+        self.assertEqual(config["master"]["refresh_token"], "test-refresh-token")
+        self.assertEqual(config["master"]["app_version"], "1.2.3")
+        self.assertNotIn("auth_path", config["master"])
 
     def test_openai_backend_params_truncation_and_retry(self):
         calls = []

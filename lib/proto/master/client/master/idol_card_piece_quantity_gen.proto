@@ -1,0 +1,14 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/idol_card_rarity_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message IdolCardPieceQuantity {
+  option (client.master.common.table) = true;
+  .client.enums.IdolCardRarity rarity = 1 [(client.master.common.pk) = true];
+  int32 quantity = 2;
+}
+message IdolCardPieceQuantityList {
+  repeated .client.master.IdolCardPieceQuantity list = 1;
+}

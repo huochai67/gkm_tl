@@ -1,0 +1,31 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/music_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message Music {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string title = 2;
+  string displayTitle = 3;
+  string lyrics = 4;
+  string composer = 5;
+  string arranger = 6;
+  .client.enums.MusicType type = 7;
+  string jacketAssetId = 8;
+  string gameVersionAssetId = 9;
+  string idolCardSkinUnitId = 10 [(client.master.common.fk) = "IdolCardSkinUnit:id"];
+  int32 shortVersionStartMilliseconds = 11;
+  int32 shortVersionEndMilliseconds = 12;
+  string viewConditionSetId = 13 [(client.master.common.fk) = "ConditionSet:id"];
+  string unlockConditionSetId = 14 [(client.master.common.fk) = "ConditionSet:id"];
+  string produceLiveUnlockItemConditionSetId = 15 [(client.master.common.fk) = "ConditionSet:id"];
+  string externalUrl = 18;
+  repeated string unlockMusicIds = 19 [(client.master.common.fk) = "Music:id"];
+  int64 viewStartTime = 98;
+  int32 order = 99;
+}
+message MusicList {
+  repeated .client.master.Music list = 1;
+}

@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message JewelConsumptionCount {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  int32 minCount = 2 [(client.master.common.pk) = true];
+  int32 maxCount = 3;
+  int32 quantity = 4;
+}
+message JewelConsumptionCountList {
+  repeated .client.master.JewelConsumptionCount list = 1;
+}

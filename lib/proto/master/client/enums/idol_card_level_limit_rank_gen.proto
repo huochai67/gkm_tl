@@ -1,0 +1,16 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum IdolCardLevelLimitRank {
+  IdolCardLevelLimitRank_Unknown = 0;
+  IdolCardLevelLimitRank_1 = 1;
+  IdolCardLevelLimitRank_2 = 2;
+  IdolCardLevelLimitRank_3 = 3;
+  IdolCardLevelLimitRank_4 = 4;
+  IdolCardLevelLimitRank_5 = 5;
+  IdolCardLevelLimitRank_6 = 6;
+  IdolCardLevelLimitRank_7 = 7;
+  IdolCardLevelLimitRank_8 = 8;
+  IdolCardLevelLimitRank_9 = 9;
+}

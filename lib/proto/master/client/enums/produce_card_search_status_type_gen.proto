@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceCardSearchStatusType {
+  ProduceCardSearchStatusType_Unknown = 0;
+  ProduceCardSearchStatusType_LostPlay = 1;
+  ProduceCardSearchStatusType_EndTurnLost = 2;
+  ProduceCardSearchStatusType_Initial = 4;
+  ProduceCardSearchStatusType_Restrict = 5;
+  ProduceCardSearchStatusType_GravePlay = 6;
+}

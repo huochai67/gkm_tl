@@ -8,7 +8,7 @@
 
 ## ✨ 核心特性
 
-- **多源版本指纹与按需同步** — 同时追踪 Octo 资源清单（含单文件 `objectName/md5` 内容指纹）、上游 Release 版本号与 `gakumasu-diff` Commit SHA；仅在任一上游源实际更新时才拉取对应增量资源，彻底避免因第三方差分库延迟更新而漏翻新卡数据。
+- **多源版本指纹与按需同步** — 同时追踪 Octo 资源清单（含单文件 `objectName/md5` 内容指纹）、上游 Release 版本号与游戏服 Master 版本；直接下载并解密 Master 数据库，不再等待第三方差分库更新。
 - **高精度增量差分与事件对齐** — 覆盖 4 类游戏文本格式：
   - **ADV 剧情脚本 (`resource`)**：统一基于 `Campus.ADV` 语法扫描器提取并按精确字符区间回写，通过序列对齐（`SequenceMatcher`）抵抗增删演出指令导致的行号偏移，杜绝译文错位覆盖。
   - **Master 数据表 (`master`)**：支持标量字段与字符串数组（如 `Tutorial.texts[]`），支持复合主键匹配、已有表新记录自动追加、新建非 `id` 主键表自动生成，以及空字符串占位条目的 Nightly 回退。
@@ -28,7 +28,7 @@ flowchart LR
         O[Octo 资源服务器] --> SR[res_raw/*.txt<br/>按内容指纹缓存]
         G1[GitHub Release] --> MR[上游主模版]
         G2[Nightly ETag] --> NR[Nightly 补充模版]
-        G3[gakumasu-diff SHA] --> DR[Master YAML]
+        G3[游戏服 Master.Get] --> DB[SQLCipher + Protobuf] --> DR[Master YAML]
     end
 
     subgraph S2 [stages.extract]
@@ -54,7 +54,7 @@ flowchart LR
 
 | 阶段 | 模块 | 职责与核心逻辑 | 产物 / 缓存 |
 | :--- | :--- | :--- | :--- |
-| **Stage 1: 下载** | `stages/download.py` | 探测 `(octo_revision, mod_version, gkm_diff_sha)` 联合指纹；若全部未变且无未完成 Checkpoint，写入 `nothing_to_translate` 秒级跳过；否则按内容指纹增量下载 `adv_*.txt`，按 tag / ETag / SHA 按需更新模版与 Master YAML。 | `cache/server/`<br/>`cache/mod/`<br/>`cache/nightly/`<br/>`cache/gkm-diff/` |
+| **Stage 1: 下载** | `stages/download.py` | 探测 `(octo_revision, mod_version, master_version)` 联合指纹；全部未变且缓存完整（或 CI 传入基线指纹）且无未完成 Checkpoint 时跳过；否则增量下载 `adv_*.txt`、更新翻译模版，将游戏服 Master 数据库解密导出为 YAML。 | `cache/server/`（含 `res_raw/`、`master/`）<br/>`cache/mod/`<br/>`cache/nightly/` |
 | **Stage 2: 提取** | `stages/extract.py` | 提取 `resource` / `master` / `generic` / `localization` 四类数据，建立唯一 UID 与 16 位 `blake2s` 请求短标识 `hash`，精准标记 `new` / `existing` / `changed`。 | `cache/extract.json` |
 | **Stage 3: 翻译** | `stages/translate.py` | 按文件分组并按条数与字符预算自适应切批，从同文件已译条目中抽取就近双语词条作为 `[参考译文]`；携带 `json_schema` 严格按短标识对齐；支持截断前缀抢救、二分拆批、单条兜底与 `translate_checkpoint.jsonl` 追加续传。 | `cache/translated.json`<br/>`cache/translate_checkpoint.jsonl` |
 | **Stage 4: 构建** | `stages/build.py` | 按 `Nightly → Upstream Mod → 新译文` 三层合并重构 `GakumasTranslationData`：精确回写 ADV 脚本并运行 `script_checker` 校验，向 `masterTrans/*.json` 更新已有记录并插入新增记录，写回双语歌词容器与 `localization.json`。 | `output/GakumasTranslationData/`<br/>`cache/master_source_snapshot.json` |
@@ -101,6 +101,17 @@ llm:
   skip_changed: true
 ```
 
+Master 拉取需要游戏账号的 Firebase Refresh Token（不是 Octo API Key）。推荐使用环境变量，或填入本地 `config.yaml` 的 `master.refresh_token`：
+
+```bash
+read -rs -p 'Firebase Refresh Token: ' MASTER_REFRESH_TOKEN; echo
+export MASTER_REFRESH_TOKEN
+```
+
+每次运行都会使用配置的 `refresh_token` 实时向 Firebase 兑换最新鉴权凭证（不在本地磁盘缓存令牌）。游戏版本默认从 Google Play 探测，也可通过 `MASTER_APP_VERSION` 显式指定。
+
+GitHub Actions 需设置 Secret `MASTER_REFRESH_TOKEN`；可选设置 Variable `MASTER_APP_VERSION`。Master 认证或下载失败会终止流水线，保留已有 YAML，不会把旧数据标记成新版本。
+
 ### 4. 运行流水线
 
 ```bash
@@ -109,6 +120,8 @@ uv run python run.py
 
 # 或单独运行任意阶段
 uv run python stages/download.py
+# 仅拉取 Master，不下载 ADV 或翻译包，不调用 LLM
+uv run python stages/download.py --master-only
 uv run python stages/extract.py
 uv run python stages/translate.py
 uv run python stages/build.py
@@ -135,14 +148,17 @@ uv run python stages/package.py
 | `LLM_REASONING_EFFORT` | `llm.reasoning_effort` | 思考等级（`none` / `minimal` / `low` / `medium` / `high`） |
 | `LLM_SKIP_CHANGED` | `llm.skip_changed` | 是否跳过原文变更但已有旧译文的条目（默认 `true`） |
 | `PATHS_CACHE_DIR` | `paths.cache_dir` | 状态与中间产物缓存根目录（默认 `cache`） |
-| `PATHS_SERVER_CACHE` / `PATHS_MOD_CACHE` / `PATHS_NIGHTLY_MOD_CACHE` / `PATHS_GKM_DIFF` / `PATHS_OUTPUT` | `paths.*` | 各子缓存与产物输出路径 |
+| `PATHS_SERVER_CACHE` / `PATHS_MOD_CACHE` / `PATHS_NIGHTLY_MOD_CACHE` / `PATHS_OUTPUT` | `paths.*` | 各子缓存与产物输出路径 |
 | `GITHUB_OWNER` / `GITHUB_REPO` | `github.owner` / `repo` | 上游汉化模版仓库（默认 `chinosk6/GakumasTranslationData`） |
 | `GITHUB_USE_NIGHTLY` / `GITHUB_NIGHTLY_URL` | `github.use_nightly` / `nightly_url` | Nightly 补充包开关与下载地址 |
-| `GITHUB_DIFF_OWNER` / `GITHUB_DIFF_REPO` / `GITHUB_DIFF_BRANCH` | `github.diff_*` | Master YAML 差分仓库与分支（默认 `vertesan/gakumasu-diff@main`） |
+| `MASTER_REFRESH_TOKEN` | `master.refresh_token` | 游戏账号 Firebase Refresh Token；每次运行时实时兑换鉴权凭证 |
+| `MASTER_APP_VERSION` | `master.app_version` | 游戏客户端版本；默认从 Google Play 自动探测 |
 | `GITHUB_TOKEN` / `GH_TOKEN` | — | GitHub API 认证 Token（提升配额避免匿名 403 限流） |
 | `OCTO_*` (`APP_ID`, `CLIENT_SECRET`, `VERSION`, `URL`, `API_KEY_SEED`, `CACHE_KEY`, `CACHE_IV`, `DATA_PATH`, `VERIFY_SSL`) | `octo.*` | Octo 资源服接入参数与证书校验开关 |
-| `PREVIOUS_OCTO_REVISION` / `PREVIOUS_MOD_VERSION` / `PREVIOUS_DIFF_SHA` | — | CI 上次完成构建的三源指纹 |
+| `PREVIOUS_OCTO_REVISION` / `PREVIOUS_MOD_VERSION` / `PREVIOUS_MASTER_VERSION` | — | CI 上次完成构建的三源指纹；旧 SHA 清单会触发一次重新同步 |
 | `BUILD_VERSION` | `version.txt` | 构建版本号（默认 `auto-YYYY-MM-DD`） |
+
+Master YAML 输出到 `paths.server_cache` 下的 `master/`（默认 `cache/server/master`），与 `res_raw/` 一同归入服务端缓存目录。完整导出成功后才替换目录并写入 `.master_version`；失败保留旧目录，成功移除已下线表。`--master-only` 只更新 Master 缓存，不推进整条翻译流水线的已完成指纹。
 
 ---
 
@@ -183,13 +199,15 @@ gkm-tl/
 │   ├── http.py                # 连接池 Session、退避重试、GitHub 鉴权与防穿越原子解压
 │   ├── llm_backend.py         # OpenAI 结构化输出后端、截断检测与错误分类
 │   ├── octo.py                # Octo 客户端、AES 解密与内容寻址下载缓存
+│   ├── master_api.py          # Firebase 认证、qua HTTP/2 RPC 与 Master 清单
+│   ├── master.py              # SQLCipher 解密、Protobuf YAML 导出与事务式目录替换
 │   ├── parser_resource.py     # 基于统一 AST 区间切片的 ADV 脚本提取与回写器
 │   ├── script_checker.py      # Campus.ADV / Uguiss 语法、时间轴与对账检查器
 │   ├── parser_master.py       # Master YAML 主键推断、列表支持与快照差分
 │   ├── parser_generic.py      # Generic JSON 提取器
 │   ├── parser_localization.py # Localization UI 词条提取器
 │   ├── text_utils.py          # 短标识摘要、换行规范化与假名识别
-│   └── proto/octodb_pb2.py    # Octo 清单 Protobuf 定义
+│   └── proto/                 # Octo 定义与 Master schema / descriptor
 ├── tools/                     # CLI 辅助工具
 │   ├── export_pending.py      # 待译/变更条目导出工具
 │   └── check_txt.py           # ADV 脚本批量校验 CLI
@@ -202,5 +220,6 @@ gkm-tl/
 ## 🙏 致谢与参考
 
 - [chinosk6/GakumasTranslationData](https://github.com/chinosk6/GakumasTranslationData) — 《学园偶像大师》社区汉化数据仓库与规范参考。
-- [gakumasu-diff](https://github.com/vertesan/gakumasu-diff) — 学园偶像大师 Master 数据差分仓库。
+- [campus](https://github.com/vertesan/campus) — Master 登录协议、数据库解密流程与 Protobuf 定义参考；AGPL-3.0 许可见仓库根目录 [LICENSE](LICENSE)。
+- [gakumasu-diff](https://github.com/vertesan/gakumasu-diff) — 原 Master YAML 数据源与格式参考（现已改为直接拉取游戏服）。
 - [GakumasLocalify](https://github.com/chinosk6/GakumasLocalify) — 学园偶像大师本地化补丁插件。

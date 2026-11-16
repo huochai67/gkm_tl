@@ -1,0 +1,14 @@
+syntax = "proto3";
+package client.master;
+import "client/common/reward_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message InvitationPointReward {
+  option (client.master.common.table) = true;
+  int32 threshold = 1 [(client.master.common.pk) = true];
+  .client.common.Reward reward = 5;
+}
+message InvitationPointRewardList {
+  repeated .client.master.InvitationPointReward list = 1;
+}

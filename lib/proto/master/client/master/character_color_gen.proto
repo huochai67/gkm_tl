@@ -1,0 +1,21 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message CharacterColor {
+  option (client.master.common.table) = true;
+  string characterId = 1 [(client.master.common.pk) = true];
+  string mainColor = 2;
+  string gradientColor1 = 3;
+  string gradientColor2 = 4;
+  string textColor = 5;
+  string labelTextColor = 6;
+  string transitionGradientColor1 = 7;
+  string transitionGradientColor2 = 8;
+  string decorationMainGradientColor1 = 9;
+  string decorationMainGradientColor2 = 10;
+}
+message CharacterColorList {
+  repeated .client.master.CharacterColor list = 1;
+}

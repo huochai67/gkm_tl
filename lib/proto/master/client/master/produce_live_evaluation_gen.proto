@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_live_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceLiveEvaluation {
+  option (client.master.common.table) = true;
+  string produceId = 1 [(client.master.common.pk) = true, (client.master.common.fk) = "Produce:id"];
+  string characterId = 2 [(client.master.common.pk) = true, (client.master.common.fk) = "Character:id"];
+  .client.enums.ProduceLiveType liveType = 3 [(client.master.common.pk) = true];
+}
+message ProduceLiveEvaluationList {
+  repeated .client.master.ProduceLiveEvaluation list = 1;
+}

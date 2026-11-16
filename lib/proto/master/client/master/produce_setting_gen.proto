@@ -1,0 +1,28 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceSetting {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  int32 initialProducePoint = 5;
+  int32 produceDrinkPossessLimit = 7;
+  int32 refreshStaminaRecoveryPermil = 8;
+  int32 customizeProduceCardCount = 9;
+  int32 stepSkipStaminaRecoveryPermil = 10;
+  int32 beforeAuditionRefreshStaminaRecoveryPermil = 11;
+  int32 stepCustomizeStartAlertProducePointThreshold = 22;
+  int32 examStartAlertStaminaThreshold = 23;
+  int32 continueCount = 26;
+  int32 produceAuditionTrendAssessmentPermilUpper = 62;
+  int32 produceAuditionTrendAssessmentPermilLower = 63;
+  int32 maxLegendProduceCardCount = 67;
+  int32 stepIntervalUpgradeProduceCardCount = 68;
+  int32 stepIntervalCustomizeProduceCardCount = 69;
+  int32 selectionMemoryNeedProduceCardCount = 70;
+  int32 produceDrinkPossessMaxLimit = 71;
+}
+message ProduceSettingList {
+  repeated .client.master.ProduceSetting list = 1;
+}

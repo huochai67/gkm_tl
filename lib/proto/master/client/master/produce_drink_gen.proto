@@ -1,0 +1,27 @@
+syntax = "proto3";
+package client.master;
+import "client/common/produce_gen.proto";
+import "client/enums/produce_drink_rarity_gen.proto";
+import "client/enums/produce_plan_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceDrink {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string assetId = 2;
+  string name = 3;
+  .client.enums.ProducePlanType planType = 5;
+  repeated string produceDrinkEffectIds = 6 [(client.master.common.fk) = "ProduceDrinkEffect:id"];
+  .client.enums.ProduceDrinkRarity rarity = 7;
+  repeated .client.common.ProduceDescriptionSegment produceDescriptions = 9;
+  int32 unlockProducerLevel = 11;
+  repeated string effectGroupIds = 12 [(client.master.common.fk) = "EffectGroup:id"];
+  string originSupportCardId = 13 [(client.master.common.fk) = "SupportCard:id"];
+  bool libraryHidden = 20;
+  int64 viewStartTime = 97;
+  int64 order = 99;
+}
+message ProduceDrinkList {
+  repeated .client.master.ProduceDrink list = 1;
+}

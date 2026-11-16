@@ -1,0 +1,49 @@
+syntax = "proto3";
+package client.common;
+import "client/common/exam_gen.proto";
+import "client/enums/idol_card_level_limit_rank_gen.proto";
+import "client/enums/idol_card_potential_rank_gen.proto";
+import "client/enums/produce_memory_produce_card_phase_type_gen.proto";
+import "client/enums/produce_plan_type_gen.proto";
+import "client/enums/result_grade_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/common";
+option csharp_namespace = "Campus.Common.Proto.Client.Common";
+message Memory {
+  string userMemoryId = 1;
+  string assetId = 2;
+  string imagePath = 3;
+  .client.enums.ResultGrade grade = 4;
+  int32 power = 5;
+  string characterId = 6 [(client.master.common.fk) = "Characeter:id"];
+  string idolCardId = 7 [(client.master.common.fk) = "IdolCard:id"];
+  string idolCardSkinId = 8 [(client.master.common.fk) = "IdolCardSkin:id"];
+  .client.enums.ProducePlanType planType = 9;
+  .client.enums.IdolCardLevelLimitRank idolCardLevelLimitRank = 10;
+  .client.enums.IdolCardPotentialRank idolCardPotentialRank = 11;
+  bool noProduceHistory = 12;
+  bool isPrimaStella = 13;
+  bool isHighScoreRush = 14;
+  string researchId = 15;
+  .client.common.ProduceCard produceCard = 20;
+  .client.enums.ProduceMemoryProduceCardPhaseType produceCardPhaseType = 21;
+  repeated .client.common.MemoryAbility abilities = 22;
+  int32 vocal = 30;
+  int32 dance = 31;
+  int32 visual = 32;
+  int32 stamina = 33;
+  repeated .client.common.ProduceCard examBattleProduceCards = 34;
+  repeated string examBattleProduceItemIds = 35 [(client.master.common.fk) = "ProduceItem:id"];
+}
+message MemoryAbility {
+  string id = 1 [(client.master.common.fk) = "MemoryAbility:id"];
+  int32 level = 2 [(client.master.common.fk) = "MemoryAbility:level:id"];
+}
+message ContestDeckMemory {
+  .client.common.Memory memory = 1;
+  repeated string activeProduceCardIds = 2 [(client.master.common.fk) = "ProduceCard:id"];
+}
+message ContestDeckMemorySetup {
+  string userMemoryId = 1;
+  repeated string activeProduceCardIds = 2 [(client.master.common.fk) = "ProduceCard:id"];
+}

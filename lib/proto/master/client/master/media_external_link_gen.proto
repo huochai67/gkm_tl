@@ -1,0 +1,18 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/platform_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message MediaExternalLink {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string url = 2;
+  string assetId = 3;
+  repeated .client.enums.PlatformType ignorePlatformTypes = 90;
+  string viewConditionSetId = 91 [(client.master.common.fk) = "ConditionSet:id"];
+  int32 order = 99;
+}
+message MediaExternalLinkList {
+  repeated .client.master.MediaExternalLink list = 1;
+}

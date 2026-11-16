@@ -1,0 +1,92 @@
+syntax = "proto3";
+package client.common;
+import "client/enums/exam_action_type_gen.proto";
+import "client/enums/exam_command_type_gen.proto";
+import "client/enums/exam_idol_status_type_gen.proto";
+import "client/enums/exam_phase_type_gen.proto";
+import "client/enums/exam_status_effect_type_gen.proto";
+import "client/enums/produce_parameter_type_gen.proto";
+import "client/enums/produce_resource_type_gen.proto";
+import "client/enums/produce_trigger_origin_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/common";
+option csharp_namespace = "Campus.Common.Proto.Client.Common";
+message ProduceCard {
+  string id = 1 [(client.master.common.fk) = "ProduceCard:id"];
+  int32 upgradeCount = 2 [(client.master.common.fk) = "ProduceCard:upgradeCount:produceCardId"];
+  repeated .client.common.ProduceCardCustomize customizes = 3;
+  repeated .client.common.ProduceCardCustomize freeCustomizes = 4;
+  string produceCardSkinId = 100 [(client.master.common.fk) = "ProduceCardSkin:id"];
+}
+message ProduceCards {
+  repeated .client.common.ProduceCard produceCards = 1;
+}
+message ProduceCardConversion {
+  string beforeProduceCardId = 1 [(client.master.common.fk) = "ProduceCard:id"];
+  string afterProduceCardId = 2 [(client.master.common.fk) = "ProduceCard:id"];
+}
+message ProduceCardCustomize {
+  string id = 1 [(client.master.common.fk) = "ProduceCardCustomize:id"];
+  int32 customizeCount = 2 [(client.master.common.fk) = "ProduceCardCustomize:customizeCount:id"];
+}
+message ProduceItem {
+  string produceItemId = 1 [(client.master.common.fk) = "ProduceItem:id"];
+  int32 fireCount = 2;
+}
+message ExamTriggerCount {
+  string produceExamTriggerId = 1 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  int32 count = 2;
+}
+message ExamTurnEndLog {
+  int32 turn = 1;
+  int32 score = 2;
+  int32 stamina = 3;
+  int32 consumedStamina = 4;
+  int32 block = 5;
+  int32 additionBlock = 6;
+  .client.enums.ProduceParameterType parameterType = 7;
+  .client.enums.ExamIdolStatusType idolStatusType = 8;
+  int32 idolStatusStepCount = 9;
+  repeated .client.common.ProduceCard startPlayHandProduceCards = 50;
+  repeated string startPlayStatuses = 51;
+  repeated .client.common.ProduceCard startPlayHoldProduceCards = 52;
+  repeated .client.common.ExamCommandLog commands = 100;
+}
+message ExamAction {
+  .client.enums.ExamActionType actionType = 1;
+  repeated int32 indexes = 2;
+}
+message ExamCommandLog {
+  .client.enums.ExamCommandType commandType = 1;
+  .client.enums.ExamPhaseType phaseType = 2;
+  repeated int32 selectIndexes = 3;
+  int32 useIndex = 4;
+  .client.common.ProduceCard useProduceCard = 5;
+  string useProduceDrinkId = 6 [(client.master.common.fk) = "ProduceDrink:id"];
+}
+message ExamStatusEffect {
+  .client.enums.ExamStatusEffectType statusEffectType = 1;
+  int32 value = 2;
+  int32 turn = 3;
+  bool isPassingTurnStart = 4;
+}
+message ExamStatusEnchant {
+  .client.enums.ProduceTriggerOriginType originType = 1;
+  string originOwnerId = 2;
+  string originId = 3;
+  int32 originLevel = 4;
+  string id = 5 [(client.master.common.fk) = "ProduceExamStatusEnchant:id"];
+}
+message ExamSupportCard {
+  string supportCardId = 1 [(client.master.common.fk) = "SupportCard:id"];
+  int32 produceCardUpgradePermil = 2;
+}
+message ExamMission {
+  string produceExamTriggerId = 1 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  int32 thresholdTriggerCount = 2;
+  string iconAssetId = 10;
+  string backgroundColor = 11;
+  .client.enums.ProduceResourceType resourceType = 20;
+  string resourceId = 21;
+  int32 quantity = 22;
+}

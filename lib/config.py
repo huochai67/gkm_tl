@@ -25,7 +25,6 @@ PATHS_DEFAULTS = {
     "server_cache": "cache/server",
     "mod_cache": "cache/mod",
     "nightly_mod_cache": "cache/nightly",
-    "gkm_diff": "cache/gkm-diff",
     "output": "output",
 }
 
@@ -34,9 +33,6 @@ GITHUB_DEFAULTS = {
     "repo": "GakumasTranslationData",
     "use_nightly": True,
     "nightly_url": "https://github.com/huochai67/gkm_tl/releases/download/nightly/GakumasTranslationData.zip",
-    "diff_owner": "vertesan",
-    "diff_repo": "gakumasu-diff",
-    "diff_branch": "main",
 }
 
 # Octo version = PlatformBase + EnvOffset + octoVersion (distinct from manifest revision):
@@ -53,6 +49,11 @@ OCTO_DEFAULTS = {
     "cache_iv": "1c6e6f9255c0e5412712f4010225e378",
     "data_path": "cache/octo",
     "verify_ssl": True,
+}
+
+MASTER_DEFAULTS = {
+    "refresh_token": "",
+    "app_version": "",
 }
 
 def _parse_bool(value: str) -> bool:
@@ -95,7 +96,6 @@ _ENV_TO_PATHS = {
     "PATHS_SERVER_CACHE": ("server_cache", str),
     "PATHS_MOD_CACHE": ("mod_cache", str),
     "PATHS_NIGHTLY_MOD_CACHE": ("nightly_mod_cache", str),
-    "PATHS_GKM_DIFF": ("gkm_diff", str),
     "PATHS_OUTPUT": ("output", str),
 }
 
@@ -104,9 +104,6 @@ _ENV_TO_GITHUB = {
     "GITHUB_REPO": ("repo", str),
     "GITHUB_USE_NIGHTLY": ("use_nightly", _parse_bool),
     "GITHUB_NIGHTLY_URL": ("nightly_url", str),
-    "GITHUB_DIFF_OWNER": ("diff_owner", str),
-    "GITHUB_DIFF_REPO": ("diff_repo", str),
-    "GITHUB_DIFF_BRANCH": ("diff_branch", str),
 }
 
 _ENV_TO_OCTO = {
@@ -119,6 +116,11 @@ _ENV_TO_OCTO = {
     "OCTO_CACHE_IV": ("cache_iv", str),
     "OCTO_DATA_PATH": ("data_path", str),
     "OCTO_VERIFY_SSL": ("verify_ssl", _parse_bool),
+}
+
+_ENV_TO_MASTER = {
+    "MASTER_REFRESH_TOKEN": ("refresh_token", str),
+    "MASTER_APP_VERSION": ("app_version", str),
 }
 _YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
@@ -177,6 +179,12 @@ def load_config(path: str | None = None) -> dict:
     _apply_env_overrides(octo, _ENV_TO_OCTO)
     for key, default in OCTO_DEFAULTS.items():
         octo.setdefault(key, default)
+
+    master = cfg.get("master") or {}
+    cfg["master"] = master
+    _apply_env_overrides(master, _ENV_TO_MASTER)
+    for key, default in MASTER_DEFAULTS.items():
+        master.setdefault(key, default)
 
     return cfg
 

@@ -1,0 +1,14 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum MissionCategory {
+  MissionCategory_Unknown = 0;
+  MissionCategory_MainTask = 1;
+  MissionCategory_Daily = 2;
+  MissionCategory_Weekly = 3;
+  MissionCategory_Normal = 4;
+  MissionCategory_Special = 5;
+  MissionCategory_Event = 6;
+  MissionCategory_Achievement = 7;
+}

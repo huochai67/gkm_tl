@@ -1,0 +1,21 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum CharacterDetailType {
+  CharacterDetailType_Unknown = 0;
+  CharacterDetailType_Grade = 1;
+  CharacterDetailType_Height = 2;
+  CharacterDetailType_Weight = 3;
+  CharacterDetailType_BloodType = 4;
+  CharacterDetailType_ThreeSize = 5;
+  CharacterDetailType_ZodiacSign = 6;
+  CharacterDetailType_CV = 7;
+  CharacterDetailType_Age = 8;
+  CharacterDetailType_Birthday = 9;
+  CharacterDetailType_DominantHand = 10;
+  CharacterDetailType_Birthplace = 11;
+  CharacterDetailType_SpecialSkill = 12;
+  CharacterDetailType_Hobby = 13;
+  CharacterDetailType_Introduction = 14;
+}

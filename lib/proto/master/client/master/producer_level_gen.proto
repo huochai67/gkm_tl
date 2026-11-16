@@ -1,0 +1,26 @@
+syntax = "proto3";
+package client.master;
+import "client/common/reward_gen.proto";
+import "client/enums/producer_level_unlock_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProducerLevel {
+  option (client.master.common.table) = true;
+  int32 level = 1 [(client.master.common.pk) = true];
+  int32 totalExp = 2;
+  repeated .client.master.ProducerLevel.UnlockTarget unlockTargets = 9;
+  .client.common.Reward reward = 13;
+  repeated .client.common.Reward bonusRewards = 17;
+  message UnlockTarget {
+    .client.enums.ProducerLevelUnlockType type = 1;
+    string id = 2;
+    int32 quantity = 3;
+  }
+  message UnlockTargetList {
+    repeated .client.master.ProducerLevel.UnlockTarget list = 1;
+  }
+}
+message ProducerLevelList {
+  repeated .client.master.ProducerLevel list = 1;
+}

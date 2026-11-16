@@ -21,7 +21,6 @@ paths:
   server_cache: cache/server
   mod_cache: cache/mod
   nightly_mod_cache: cache/nightly
-  gkm_diff: cache/gkm-diff
   output: output
 
 github:
@@ -30,9 +29,6 @@ github:
   # Set false to skip downloading and merging the nightly fallback package.
   use_nightly: true
   nightly_url: "https://github.com/huochai67/gkm_tl/releases/download/nightly/GakumasTranslationData.zip"
-  diff_owner: vertesan
-  diff_repo: gakumasu-diff
-  diff_branch: main
 
 character_names:
   amao: 有村麻央
@@ -71,3 +67,8 @@ octo:
   cache_iv: 1c6e6f9255c0e5412712f4010225e378
   data_path: cache/octo
   verify_ssl: true
+
+# Direct Master database access; never commit real account credentials.
+master:
+  refresh_token: ""  # Or MASTER_REFRESH_TOKEN.
+  app_version: ""    # Empty: discover from Google Play.

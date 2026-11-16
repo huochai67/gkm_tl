@@ -1,0 +1,18 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_parameter_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceStepOpenLesson {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  int32 stamina = 3;
+  .client.enums.ProduceParameterType subParameterType = 4;
+  int32 mainParameter = 5;
+  int32 subParameter = 6;
+  int32 star = 7;
+}
+message ProduceStepOpenLessonList {
+  repeated .client.master.ProduceStepOpenLesson list = 1;
+}

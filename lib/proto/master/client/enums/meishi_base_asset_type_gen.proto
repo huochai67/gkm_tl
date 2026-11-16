@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum MeishiBaseAssetType {
+  MeishiBaseAssetType_Unknown = 0;
+  MeishiBaseAssetType_StoryBackground = 1;
+  MeishiBaseAssetType_CommonBackground = 2;
+  MeishiBaseAssetType_Frame = 3;
+  MeishiBaseAssetType_Other = 99;
+}

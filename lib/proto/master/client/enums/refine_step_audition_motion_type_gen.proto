@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum RefineStepAuditionMotionType {
+  RefineStepAuditionMotionType_Unknown = 0;
+  RefineStepAuditionMotionType_Start = 1;
+  RefineStepAuditionMotionType_Result1 = 2;
+  RefineStepAuditionMotionType_Failure = 3;
+  RefineStepAuditionMotionType_PreResult = 4;
+}
