@@ -50,6 +50,9 @@ _RE_JAPANESE = re.compile(r"[\u3000-\u9fff]")
 _RE_KANA = re.compile(r"[\u3040-\u309f\u30a1-\u30fa]")
 _RE_HASHTAG = re.compile(r"#[^\s#]+")
 
+# Master fields that carry creator credits and intentionally keep source text verbatim.
+VERBATIM_MASTER_FIELDS = frozenset({"composer", "arranger", "lyrics"})
+
 
 def contains_japanese(text: str) -> bool:
     if text.isascii():

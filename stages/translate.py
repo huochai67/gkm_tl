@@ -26,6 +26,7 @@ from lib.llm_backend import (
 )
 from lib.text_utils import (
     LINE_BREAKS,
+    VERBATIM_MASTER_FIELDS,
     looks_like_japanese_source,
     repeated_source_end,
     strip_line_breaks,
@@ -492,7 +493,11 @@ def validate_translation(item: dict, cn: str) -> str | None:
         return "字面 \\n 数量与原文不一致"
     if Counter(_PLACEHOLDER_RE.findall(jp)) != Counter(_PLACEHOLDER_RE.findall(cn)):
         return "占位符与原文不一致"
-    if cn.strip() == jp.strip() and looks_like_japanese_source(jp):
+    allow_verbatim = (
+        item.get("category") == "master"
+        and item.get("field") in VERBATIM_MASTER_FIELDS
+    )
+    if cn.strip() == jp.strip() and not allow_verbatim and looks_like_japanese_source(jp):
         return "译文与日文原文相同，疑似未翻译"
     if item.get("category") == "resource":
         if (
@@ -711,7 +716,15 @@ def _select_refs_for_slice(
     for item in ordered:
         cn = item.get("existing_cn", "")
         jp = item.get("jp", "")
-        if not cn or item.get("field") == "name" or jp == "{user}":
+        if (
+            not cn
+            or item.get("field") == "name"
+            or (
+                item.get("category") == "master"
+                and item.get("field") in VERBATIM_MASTER_FIELDS
+            )
+            or jp == "{user}"
+        ):
             continue
         pair = _format_ref_pair(jp, cn)
         if pair in seen:

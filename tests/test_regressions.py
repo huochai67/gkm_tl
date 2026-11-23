@@ -851,6 +851,57 @@ class MasterRegressionTests(unittest.TestCase):
         self.assertEqual(len(items), 1)
         self.assertEqual(items[0]["jp"], "テスト")
 
+    def test_master_keeps_verbatim_music_credits_as_existing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            yaml_dir = root / "yaml"
+            mod_dir = root / "mod"
+            yaml_dir.mkdir()
+            mod_dir.mkdir()
+            (yaml_dir / "Music.yaml").write_text(
+                "- id: m1\n"
+                "  title: テスト曲\n"
+                "  lyrics: いつきおと\n"
+                "  composer: 光増ハジメ\n"
+                "  arranger: 涼木シンジ\n"
+                "- id: m2\n"
+                "  title: 新しい曲\n"
+                "  lyrics: ナナホシ管弦楽団\n",
+                encoding="utf-8",
+            )
+            (mod_dir / "Music.json").write_text(
+                json.dumps(
+                    {
+                        "data": [
+                            {
+                                "id": "m1",
+                                "title": "テスト曲",
+                                "lyrics": "いつきおと",
+                                "composer": "光増ハジメ",
+                                "arranger": "涼木シンジ",
+                            }
+                        ]
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            items = extract_master_text(yaml_dir, mod_dir)
+
+        by_uid = {item["uid"]: item for item in items}
+        # Untranslated Japanese title in MOD is still flagged as new.
+        self.assertEqual(by_uid["master:Music:m1:title"]["status"], "new")
+        self.assertEqual(by_uid["master:Music:m2:title"]["status"], "new")
+        # Music credit fields keep original Japanese as existing without retranslation.
+        for uid, expected in (
+            ("master:Music:m1:lyrics", "いつきおと"),
+            ("master:Music:m1:composer", "光増ハジメ"),
+            ("master:Music:m1:arranger", "涼木シンジ"),
+            ("master:Music:m2:lyrics", "ナナホシ管弦楽団"),
+        ):
+            self.assertEqual(by_uid[uid]["status"], "existing")
+            self.assertEqual(by_uid[uid]["existing_cn"], expected)
+
 
 class DownloadRegressionTests(unittest.TestCase):
     def test_master_manifest_requires_complete_fingerprint(self):
@@ -2013,6 +2064,39 @@ class TranslateNewlineAndValidationTests(unittest.TestCase):
             "蓝天下 手机送来消息",
         )
 
+    def test_validation_allows_verbatim_master_music_credits_only(self):
+        for field, jp in (
+            ("lyrics", "いつきおと"),
+            ("composer", "光増ハジメ（FirstCall）"),
+            ("arranger", "涼木シンジ"),
+        ):
+            item = {
+                "uid": f"master:Music:m1:{field}",
+                "category": "master",
+                "file": "Music.json",
+                "field": field,
+                "jp": jp,
+            }
+            self.assertIsNone(translate.validate_translation(item, jp))
+
+        title_item = {
+            "uid": "master:Music:m1:title",
+            "category": "master",
+            "file": "Music.json",
+            "field": "title",
+            "jp": "テスト曲",
+        }
+        self.assertIsNotNone(translate.validate_translation(title_item, "テスト曲"))
+
+        generic_credit = {
+            "uid": "generic:file:Lyrics: いつきおと",
+            "category": "generic",
+            "file": "generic.json",
+            "field": "Lyrics: いつきおと",
+            "jp": "Lyrics: いつきおと",
+        }
+        self.assertIsNotNone(translate.validate_translation(generic_credit, "Lyrics: いつきおと"))
+
 
 class TranslateGroupRetryTests(unittest.TestCase):
     @staticmethod
@@ -2330,6 +2414,85 @@ class PipelineEndToEndTests(unittest.TestCase):
                     mod_dir=root / "mod",
                     out_res_dir=root / "out_res",
                     validate=True,
+                )
+
+    def test_build_skips_validation_for_skipped_changed_and_scopes_to_fresh_lines(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = _temp_paths(root)
+            server_res = paths["server_cache"] / "res_raw"
+            server_res.mkdir(parents=True, exist_ok=True)
+            paths["mod_cache"].mkdir(parents=True, exist_ok=True)
+            paths["cache_dir"].mkdir(parents=True, exist_ok=True)
+
+            # Line 1 simulates an upstream-mod line whose newline count differs from server;
+            # Line 2 is a genuinely newly translated line.
+            (server_res / "adv_mixed.txt").write_text(
+                '[message text=おはよう\\n咲季\\n name=ことね clip=\\{"_startTime":0.0,"_duration":1.0\\}]\n'
+                '[message text=こんにちは name=咲季 clip=\\{"_startTime":1.0,"_duration":1.0\\}]\n',
+                encoding="utf-8",
+            )
+            (server_res / "adv_skipped.txt").write_text(
+                '[message text=ありがとう\\nまたね\\n name=咲季 clip=\\{"_startTime":0.0,"_duration":1.0\\}]\n',
+                encoding="utf-8",
+            )
+
+            translated = [
+                {
+                    "uid": "adv_mixed:1:text",
+                    "category": "resource",
+                    "file": "adv_mixed.txt",
+                    "line": 1,
+                    "field": "text",
+                    "jp": r"おはよう\n咲季\n",
+                    "existing_cn": r"早安\n咲季",
+                    "status": "existing",
+                    "cn": r"早安\n咲季",
+                },
+                {
+                    "uid": "adv_mixed:2:text",
+                    "category": "resource",
+                    "file": "adv_mixed.txt",
+                    "line": 2,
+                    "field": "text",
+                    "jp": "こんにちは",
+                    "existing_cn": "",
+                    "status": "new",
+                    "cn": "你好",
+                },
+                {
+                    "uid": "adv_skipped:1:text",
+                    "category": "resource",
+                    "file": "adv_skipped.txt",
+                    "line": 1,
+                    "field": "text",
+                    "jp": r"ありがとう\nまたね\n",
+                    "existing_cn": r"谢谢\n回头见",
+                    "status": "changed",
+                    "cn": r"谢谢\n回头见",
+                },
+            ]
+            (paths["cache_dir"] / "translated.json").write_text(
+                json.dumps(translated, ensure_ascii=False), encoding="utf-8"
+            )
+
+            out_dir = build.run(
+                config={"llm": {"skip_changed": True}, "github": {"use_nightly": False}},
+                paths=paths,
+            )
+            self.assertTrue((out_dir / "local-files" / "resource" / "adv_mixed.txt").exists())
+            self.assertTrue((out_dir / "local-files" / "resource" / "adv_skipped.txt").exists())
+
+            # When validate_lines includes the broken line, validation must still reject it.
+            with self.assertRaises(RuntimeError):
+                build.build_resource_file(
+                    "adv_mixed.txt",
+                    translated[:2],
+                    server_res_dir=server_res,
+                    mod_dir=paths["mod_cache"],
+                    out_res_dir=root / "out_strict",
+                    validate=True,
+                    validate_lines={1, 2},
                 )
 
 

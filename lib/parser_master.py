@@ -10,7 +10,11 @@ from pathlib import Path
 import yaml
 from yaml import YAMLError
 
-from lib.text_utils import contains_japanese, looks_like_japanese_source
+from lib.text_utils import (
+    VERBATIM_MASTER_FIELDS,
+    contains_japanese,
+    looks_like_japanese_source,
+)
 
 _YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
@@ -216,6 +220,7 @@ def extract_master_text(
             occurrences[key] += 1
             uid_id = master_uid_id(key, occurrence, key_counts[key], rec_idx)
             for field_spec, val in _iter_translatable_fields(rec):
+                verbatim = field_spec in VERBATIM_MASTER_FIELDS
                 existing_cn = ""
                 for lookup_records, lookup_positions in (
                     (target_records, target_positions),
@@ -228,7 +233,8 @@ def extract_master_text(
                     # Empty strings (`""`) and verbatim Japanese copies are untranslated
                     # stubs, so keep searching fallback overlays before marking new.
                     if not candidate or (
-                        candidate.strip() == val.strip()
+                        not verbatim
+                        and candidate.strip() == val.strip()
                         and looks_like_japanese_source(val)
                     ):
                         continue
@@ -237,13 +243,22 @@ def extract_master_text(
 
                 uid = f"master:{name}:{uid_id}:{field_spec}"
                 previous_jp = source_snapshot.get(uid)
-                status = (
-                    "changed"
-                    if existing_cn and previous_jp is not None and previous_jp != val
-                    else "existing"
-                    if existing_cn
-                    else "new"
-                )
+                if verbatim:
+                    if not existing_cn or (
+                        previous_jp is not None
+                        and previous_jp != val
+                        and existing_cn == previous_jp
+                    ):
+                        existing_cn = val
+                    status = "existing"
+                else:
+                    status = (
+                        "changed"
+                        if existing_cn and previous_jp is not None and previous_jp != val
+                        else "existing"
+                        if existing_cn
+                        else "new"
+                    )
                 results.append(
                     {
                         "uid": uid,

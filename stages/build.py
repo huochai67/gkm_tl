@@ -36,6 +36,7 @@ def build_resource_file(
     mod_dir: Path,
     out_res_dir: Path,
     validate: bool = False,
+    validate_lines: set[int] | None = None,
 ) -> str | None:
     server_fp = server_res_dir / fname
     mod_fp = mod_dir / "local-files" / "resource" / fname
@@ -67,14 +68,23 @@ def build_resource_file(
             source_text=source_text,
             check_untranslated=False,
         )
-        if not report["ok"]:
+        blocking = [
+            iss
+            for iss in report["issues"]
+            if iss["severity"] == "error"
+            and (
+                validate_lines is None
+                or iss["line"] in validate_lines
+                or iss["code"] not in ("source_newline_mismatch", "source_placeholder_mismatch")
+            )
+        ]
+        if blocking:
             errors = [
                 f"{fname}:{iss['line']} ({iss['code']}) {iss['message']}"
-                for iss in report["issues"]
-                if iss["severity"] == "error"
+                for iss in blocking
             ][:5]
             raise RuntimeError(
-                f"Built ADV script failed validation ({report['error_count']} error(s)): "
+                f"Built ADV script failed validation ({len(blocking)} error(s)): "
                 + "; ".join(errors)
             )
 
@@ -404,17 +414,21 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> Pat
 
     _prepare_three_layer_base(out_dir, mod_dir, nightly_dir, use_nightly=use_nightly)
 
+    skip_changed = cfg.get("llm", {}).get("skip_changed", True)
     by_file: dict[str, list[dict]] = {}
-    fresh_files: set[str] = set()
+    fresh_lines_by_file: dict[str, set[int]] = {}
     for item in res_items:
         fname = item["file"]
         by_file.setdefault(fname, []).append(item)
-        if item.get("status") in ("new", "changed") and item.get("cn"):
-            fresh_files.add(fname)
+        if item.get("cn") and (
+            item.get("status") == "new"
+            or (not skip_changed and item.get("status") == "changed")
+        ):
+            fresh_lines_by_file.setdefault(fname, set()).add(item["line"])
 
     n_files = len(by_file)
     print(
-        f"  Processing {n_files} resource files ({len(fresh_files)} newly translated, validated)...",
+        f"  Processing {n_files} resource files ({len(fresh_lines_by_file)} newly translated, validated)...",
         flush=True,
     )
     with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
@@ -426,7 +440,8 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> Pat
                 server_res_dir=server_res_dir,
                 mod_dir=mod_dir,
                 out_res_dir=out_res_dir,
-                validate=(fname in fresh_files),
+                validate=(fname in fresh_lines_by_file),
+                validate_lines=fresh_lines_by_file.get(fname),
             ): fname
             for fname, items in by_file.items()
         }
