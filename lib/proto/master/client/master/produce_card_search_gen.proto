@@ -1,0 +1,50 @@
+syntax = "proto3";
+package client.master;
+import "client/common/produce_gen.proto";
+import "client/enums/condition_min_max_type_gen.proto";
+import "client/enums/exam_cost_type_gen.proto";
+import "client/enums/produce_card_category_gen.proto";
+import "client/enums/produce_card_order_type_gen.proto";
+import "client/enums/produce_card_pick_fusion_type_gen.proto";
+import "client/enums/produce_card_plan4_group_type_gen.proto";
+import "client/enums/produce_card_position_type_gen.proto";
+import "client/enums/produce_card_rarity_gen.proto";
+import "client/enums/produce_card_search_status_type_gen.proto";
+import "client/enums/produce_exam_effect_type_gen.proto";
+import "client/enums/produce_plan_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceCardSearch {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  repeated .client.enums.ProduceCardRarity cardRarities = 3;
+  repeated string produceCardIds = 4 [(client.master.common.fk) = "ProduceCard:id"];
+  repeated int32 upgradeCounts = 5;
+  .client.enums.ProducePlanType planType = 6;
+  repeated .client.enums.ProduceCardCategory cardCategories = 7;
+  .client.enums.ProduceCardSearchStatusType cardStatusType = 8;
+  .client.enums.ProduceCardOrderType orderType = 9;
+  .client.enums.ProduceCardPositionType cardPositionType = 10;
+  string cardSearchTag = 11 [(client.master.common.fk) = "ProduceCardTag:id"];
+  string produceCardRandomPoolId = 12 [(client.master.common.fk) = "ProduceCardRandomPool:id"];
+  int32 limitCount = 13;
+  .client.enums.ConditionMinMaxType staminaMinMaxType = 14;
+  int32 staminaMin = 15;
+  int32 staminaMax = 16;
+  .client.enums.ProduceExamEffectType examEffectType = 17;
+  repeated string effectGroupIds = 18 [(client.master.common.fk) = "EffectGroup:id"];
+  bool isSelf = 19;
+  repeated .client.common.ProduceDescriptionSegment produceDescriptions = 20;
+  string produceCardPoolId = 21 [(client.master.common.fk) = "ProduceCardPool:id"];
+  .client.enums.ExamCostType costType = 22;
+  bool isCustomized = 23;
+  int32 fusionCountMin = 24;
+  int32 fusionCountMax = 25;
+  repeated .client.enums.ProduceCardPlan4GroupType plan4GroupTypes = 26;
+  bool isFusionTopOnly = 27;
+  .client.enums.ProduceCardPickFusionType produceCardPickFusionType = 28;
+}
+message ProduceCardSearchList {
+  repeated .client.master.ProduceCardSearch list = 1;
+}

@@ -1,0 +1,51 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/character_personality_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message Character {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string lastName = 2;
+  string firstName = 3;
+  string alphabetLastName = 4;
+  string alphabetFirstName = 5;
+  bool isPlayable = 6;
+  .client.enums.CharacterPersonalityType personalityType = 7;
+  string characterTrueEndBonusId = 8 [(client.master.common.fk) = "CharacterTrueEndBonus:id"];
+  repeated string achievementIds = 12 [(client.master.common.fk) = "Achievement:id"];
+  string masterAchievementId = 15 [(client.master.common.fk) = "Achievement:id"];
+  repeated string idolCardIds = 16 [(client.master.common.fk) = "IdolCard:id"];
+  repeated string supportCardIds = 17 [(client.master.common.fk) = "SupportCard:id"];
+  string changeCostumeConditionSetId = 18 [(client.master.common.fk) = "ConditionSet:id"];
+  string viewConditionSetId = 19 [(client.master.common.fk) = "ConditionSet:id"];
+  string normalCostumeHeadId = 20 [(client.master.common.fk) = "CostumeHead:id"];
+  string trainingCostumeHeadId = 21 [(client.master.common.fk) = "CostumeHead:id"];
+  string liveCostumeHeadId = 22 [(client.master.common.fk) = "CostumeHead:id"];
+  string normalCostumeId = 23 [(client.master.common.fk) = "Costume:id"];
+  string trainingCostumeId = 24 [(client.master.common.fk) = "Costume:id"];
+  string liveCostumeId = 25 [(client.master.common.fk) = "Costume:id"];
+  string dearnessMissionGroupId = 28 [(client.master.common.fk) = "MissionGroup:id"];
+  string dearnessStoryUnlockItemId = 29 [(client.master.common.fk) = "Item:id"];
+  repeated string produceCardIds = 30 [(client.master.common.fk) = "ProduceCard:id"];
+  repeated string otherStoryIds = 34 [(client.master.common.fk) = "Story:id"];
+  string potentialRank1VoiceAssetId = 40;
+  string potentialRank3VoiceAssetId = 41;
+  string potentialRank4VoiceAssetId = 42;
+  string useProduceCardVoiceAssetId = 43;
+  float standingListPositionX = 50;
+  float standingListPositionY = 51;
+  float rosterDetailPositionX = 52;
+  float rosterDetailPositionY = 53;
+  float storyPositionX = 56;
+  float storyPositionY = 57;
+  float produceHighScorePositionX = 58;
+  float produceHighScorePositionY = 59;
+  float produceHighScoreRushPositionX = 60;
+  float produceHighScoreRushPositionY = 61;
+  int32 order = 99;
+}
+message CharacterList {
+  repeated .client.master.Character list = 1;
+}

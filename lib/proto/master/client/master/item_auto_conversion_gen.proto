@@ -1,0 +1,19 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/resource_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ItemAutoConversion {
+  option (client.master.common.table) = true;
+  string beforeItemId = 1 [(client.master.common.pk) = true, (client.master.common.fk) = "Item:id"];
+  string name = 2;
+  .client.enums.ResourceType afterResourceType = 3;
+  string afterResourceId = 4;
+  int64 ratePermil = 5;
+  int64 startTime = 50;
+  int32 order = 99;
+}
+message ItemAutoConversionList {
+  repeated .client.master.ItemAutoConversion list = 1;
+}

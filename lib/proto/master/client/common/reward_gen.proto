@@ -1,0 +1,22 @@
+syntax = "proto3";
+package client.common;
+import "client/enums/resource_type_gen.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/common";
+option csharp_namespace = "Campus.Common.Proto.Client.Common";
+message Reward {
+  .client.enums.ResourceType resourceType = 1;
+  string resourceId = 2;
+  int32 quantity = 3;
+}
+message RewardResult {
+  .client.enums.ResourceType resourceType = 1;
+  string resourceId = 2;
+  int32 quantity = 3;
+  int64 beforeQuantity = 4;
+  int64 afterQuantity = 5;
+  bool isNew = 6;
+  bool isTruncate = 7;
+  bool isGift = 8;
+  bool isCampaign = 9;
+  bool isItemEffect = 10;
+}

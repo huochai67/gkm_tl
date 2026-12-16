@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum SupportCardType {
+  SupportCardType_Unknown = 0;
+  SupportCardType_Vocal = 1;
+  SupportCardType_Dance = 2;
+  SupportCardType_Visual = 3;
+  SupportCardType_Assist = 4;
+}

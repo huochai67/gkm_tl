@@ -1,0 +1,19 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message TourMotion {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string characterId = 2 [(client.master.common.pk) = true, (client.master.common.fk) = "Character:id"];
+  int32 number = 3 [(client.master.common.pk) = true];
+  string facialAssetId = 4;
+  string bodyAssetId = 5;
+  string voiceAssetId = 6;
+  string sceneLayoutId = 7;
+  string cameraId = 8;
+}
+message TourMotionList {
+  repeated .client.master.TourMotion list = 1;
+}

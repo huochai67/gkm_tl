@@ -1,0 +1,43 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/gasha_button_appeal_type_gen.proto";
+import "client/enums/gasha_button_resource_text_type_gen.proto";
+import "client/enums/gasha_button_type_gen.proto";
+import "client/enums/gasha_limit_type_gen.proto";
+import "client/enums/resource_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message GashaButton {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  string description = 3;
+  .client.enums.GashaButtonType type = 4;
+  int32 rewardCount = 5;
+  int32 fixRewardCount = 6;
+  .client.enums.ResourceType resourceType = 7;
+  string resourceId = 8;
+  .client.enums.GashaLimitType limitType = 9;
+  int32 limitCount = 10;
+  int32 resourceQuantity = 11;
+  int32 maxDrawCount = 12;
+  .client.enums.GashaLimitType discountLimitType = 13;
+  int32 discountLimitCount = 14;
+  int32 discountResourceQuantity = 15;
+  string viewConditionSetId = 16 [(client.master.common.fk) = "ConditionSet:id"];
+  string unlockConditionSetId = 17 [(client.master.common.fk) = "ConditionSet:id"];
+  int32 order = 18;
+  .client.enums.GashaButtonAppealType appealType = 19;
+  string appealText = 20;
+  .client.enums.GashaButtonAppealType highAppealType = 21;
+  string highAppealText = 22;
+  .client.enums.GashaButtonAppealType bottomAppealType = 23;
+  string bottomAppealText = 24;
+  bool displayAfterLimitReached = 25;
+  .client.enums.GashaButtonResourceTextType resourceTextType = 26;
+  bool isOverride = 199;
+}
+message GashaButtonList {
+  repeated .client.master.GashaButton list = 1;
+}

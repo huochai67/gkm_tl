@@ -1,0 +1,22 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceScheduleLocationType {
+  ProduceScheduleLocationType_Unknown = 0;
+  ProduceScheduleLocationType_ProducerRoom1 = 1;
+  ProduceScheduleLocationType_ProducerRoom2 = 2;
+  ProduceScheduleLocationType_Classroom = 3;
+  ProduceScheduleLocationType_Rooftop = 4;
+  ProduceScheduleLocationType_Courtyard = 5;
+  ProduceScheduleLocationType_ProducerRoom3 = 6;
+  ProduceScheduleLocationType_ProducerRoom4 = 7;
+  ProduceScheduleLocationType_Classroom2 = 8;
+  ProduceScheduleLocationType_Rooftop2 = 9;
+  ProduceScheduleLocationType_Courtyard2 = 10;
+  ProduceScheduleLocationType_ProducerRoom5 = 11;
+  ProduceScheduleLocationType_ProducerRoom6 = 12;
+  ProduceScheduleLocationType_Rooftop3 = 13;
+  ProduceScheduleLocationType_Courtyard3 = 14;
+  ProduceScheduleLocationType_Classroom3 = 15;
+}

@@ -1,0 +1,30 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceDescriptionType {
+  ProduceDescriptionType_Unknown = 0;
+  ProduceDescriptionType_PlainText = 1;
+  ProduceDescriptionType_ProduceExamEffectType = 2;
+  ProduceDescriptionType_ProduceCardCategory = 3;
+  ProduceDescriptionType_DiffText = 5;
+  ProduceDescriptionType_Exam = 6;
+  ProduceDescriptionType_ProduceCardGrowEffectType = 7;
+  ProduceDescriptionType_ProduceStepType = 8;
+  ProduceDescriptionType_ProduceStepBusinessType = 9;
+  ProduceDescriptionType_ProduceDescription = 10;
+  ProduceDescriptionType_ProduceDescriptionName = 11;
+  ProduceDescriptionType_ProduceCard = 12;
+  ProduceDescriptionType_ProduceCardAnyUpgradeCount = 13;
+  ProduceDescriptionType_ProduceItem = 14;
+  ProduceDescriptionType_ProduceDrink = 15;
+  ProduceDescriptionType_ExamValue = 30;
+  ProduceDescriptionType_ExamValue2 = 31;
+  ProduceDescriptionType_ExamTurn = 32;
+  ProduceDescriptionType_ExamTurnTimer = 33;
+  ProduceDescriptionType_ExamCount = 34;
+  ProduceDescriptionType_ExamCardCreateSearchTurnTimerProduceCardName = 35;
+  ProduceDescriptionType_ExamProduceExamEffect = 36;
+  ProduceDescriptionType_ExamProduceCardSearch = 37;
+  ProduceDescriptionType_IconAsset = 50;
+}

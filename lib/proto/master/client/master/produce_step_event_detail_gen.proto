@@ -1,0 +1,26 @@
+syntax = "proto3";
+package client.master;
+import "client/common/produce_gen.proto";
+import "client/enums/produce_event_character_type_gen.proto";
+import "client/enums/produce_event_suggestion_type_gen.proto";
+import "client/enums/produce_event_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceStepEventDetail {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  .client.enums.ProduceEventSuggestionType suggestionType = 2;
+  string produceStoryId = 3 [(client.master.common.fk) = "ProduceStory:id"];
+  string produceStoryGroupId = 20 [(client.master.common.fk) = "ProduceStoryGroup:id"];
+  repeated string produceEffectIds = 4 [(client.master.common.fk) = "ProduceEffect:id"];
+  repeated string produceStepEventSuggestionIds = 5 [(client.master.common.fk) = "ProduceStepEventSuggestion:id"];
+  string supportCardId = 9;
+  .client.enums.ProduceEventType eventType = 12;
+  .client.enums.ProduceEventCharacterType eventCharacterType = 13;
+  bool isBusinessExcellent = 14;
+  repeated .client.common.ProduceDescriptionSegment produceDescriptions = 15;
+}
+message ProduceStepEventDetailList {
+  repeated .client.master.ProduceStepEventDetail list = 1;
+}

@@ -1,0 +1,19 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/resource_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message CoinGashaButton {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  string description = 3;
+  .client.enums.ResourceType resourceType = 4;
+  string resourceId = 5;
+  int32 quantity = 6;
+  int32 maxDrawCount = 7;
+}
+message CoinGashaButtonList {
+  repeated .client.master.CoinGashaButton list = 1;
+}

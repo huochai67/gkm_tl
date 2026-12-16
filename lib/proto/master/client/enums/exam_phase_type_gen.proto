@@ -1,0 +1,16 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ExamPhaseType {
+  ExamPhaseType_Unknown = 0;
+  ExamPhaseType_ExamStandBy = 1;
+  ExamPhaseType_TurnStart = 2;
+  ExamPhaseType_TurnStartAfter = 3;
+  ExamPhaseType_TurnStartDraw = 4;
+  ExamPhaseType_Main = 5;
+  ExamPhaseType_TurnEnd = 6;
+  ExamPhaseType_ExamEnd = 7;
+  ExamPhaseType_ExamCardFusion = 8;
+  ExamPhaseType_ExamCardFusionAfter = 9;
+}

@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceCampaignType {
+  ProduceCampaignType_Unknown = 0;
+  ProduceCampaignType_ActionPointDown = 1;
+  ProduceCampaignType_MemoryRentalCountUp = 2;
+  ProduceCampaignType_RewardQuantityUp = 3;
+  ProduceCampaignType_ProduceResultRewardAdd = 4;
+  ProduceCampaignType_ProduceResultRewardChange = 5;
+  ProduceCampaignType_MemoryRerollCountUp = 6;
+  ProduceCampaignType_MemoryRerollFree = 7;
+  ProduceCampaignType_Event = 8;
+}

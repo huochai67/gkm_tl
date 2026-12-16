@@ -1,0 +1,18 @@
+syntax = "proto3";
+package client.master;
+import "client/common/produce_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceCardStatusEnchant {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string produceExamTriggerId = 10 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  repeated string produceCardGrowEffectIds = 12 [(client.master.common.fk) = "ProduceCardGrowEffect:id"];
+  int32 triggerCount = 13;
+  repeated .client.common.ProduceDescriptionSegment produceDescriptions = 15;
+  repeated string effectGroupIds = 16 [(client.master.common.fk) = "EffectGroup:id"];
+}
+message ProduceCardStatusEnchantList {
+  repeated .client.master.ProduceCardStatusEnchant list = 1;
+}

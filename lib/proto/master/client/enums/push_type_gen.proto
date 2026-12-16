@@ -1,0 +1,14 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum PushType {
+  PushType_Unknown = 0;
+  PushType_ApFull = 1;
+  PushType_MoneyFull = 2;
+  PushType_DailyMission = 3;
+  PushType_Login = 4;
+  PushType_PvpRateRemainingPlayCount = 5;
+  PushType_WorkMiniLiveFinish = 101;
+  PushType_WorkLiveStreamingFinish = 102;
+}

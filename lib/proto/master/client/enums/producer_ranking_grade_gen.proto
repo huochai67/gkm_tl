@@ -1,0 +1,13 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProducerRankingGrade {
+  ProducerRankingGrade_Unknown = 0;
+  ProducerRankingGrade_Normal = 1;
+  ProducerRankingGrade_Bronze = 2;
+  ProducerRankingGrade_Silver = 3;
+  ProducerRankingGrade_Gold = 4;
+  ProducerRankingGrade_Rainbow = 5;
+  ProducerRankingGrade_RainbowPlus = 6;
+}

@@ -1,0 +1,20 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ExamMotionTargetType {
+  ExamMotionTargetType_Unknown = 0;
+  ExamMotionTargetType_VocalLesson = 2;
+  ExamMotionTargetType_DanceLesson = 3;
+  ExamMotionTargetType_VisualLesson = 4;
+  ExamMotionTargetType_VocalLessonHard = 5;
+  ExamMotionTargetType_DanceLessonHard = 6;
+  ExamMotionTargetType_VisualLessonHard = 7;
+  ExamMotionTargetType_Audition = 8;
+  ExamMotionTargetType_Contest = 9;
+  ExamMotionTargetType_Tour = 10;
+  ExamMotionTargetType_RefineVocalLesson = 15;
+  ExamMotionTargetType_RefineDanceLesson = 16;
+  ExamMotionTargetType_RefineVisualLesson = 17;
+  ExamMotionTargetType_RefineAudition = 18;
+}

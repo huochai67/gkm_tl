@@ -1,0 +1,16 @@
+syntax = "proto3";
+package client.master;
+import "client/common/exam_gen.proto";
+import "client/enums/produce_plan_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message PvpRateCommonProduceCard {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  .client.enums.ProducePlanType planType = 2 [(client.master.common.pk) = true];
+  repeated .client.common.ProduceCard produceCards = 6;
+}
+message PvpRateCommonProduceCardList {
+  repeated .client.master.PvpRateCommonProduceCard list = 1;
+}

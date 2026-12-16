@@ -1,0 +1,19 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_plan_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message RefineDefaultMemory {
+  option (client.master.common.table) = true;
+  .client.enums.ProducePlanType planType = 1 [(client.master.common.pk) = true];
+  int32 vocal = 10;
+  int32 dance = 11;
+  int32 visual = 12;
+  int32 stamina = 13;
+  repeated string produceCardIds = 20 [(client.master.common.fk) = "ProduceCard:id"];
+  repeated string produceItemIds = 21 [(client.master.common.fk) = "ProduceItem:id"];
+}
+message RefineDefaultMemoryList {
+  repeated .client.master.RefineDefaultMemory list = 1;
+}

@@ -1,0 +1,18 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ExamSimulation {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  int32 stamina = 2;
+  int32 maxStamina = 3;
+  int32 clearBorder = 4;
+  int32 limitBorder = 5;
+  int32 limitTurn = 6;
+  string produceExamGimmickEffectGroupId = 7 [(client.master.common.fk) = "ProduceExamGimmickEffectGroup:id"];
+}
+message ExamSimulationList {
+  repeated .client.master.ExamSimulation list = 1;
+}

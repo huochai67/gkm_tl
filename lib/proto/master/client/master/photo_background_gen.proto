@@ -1,0 +1,28 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/photo_background_category_gen.proto";
+import "client/enums/photo_background_time_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message PhotoBackground {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  string bgmAssetId = 3;
+  .client.enums.PhotoBackgroundCategory category = 4;
+  int32 maxCharacterCount = 5;
+  repeated int32 enableLookTargetPositionNumbers = 6;
+  string backgroundAssetId = 7;
+  repeated .client.enums.PhotoBackgroundTimeType timeTypes = 8;
+  string photoBackgroundPrefab = 9;
+  string sceneLayoutId = 10;
+  string costumePhotoGroup = 11 [(client.master.common.fk) = "CostumePhotoGroup:id"];
+  string ngCostumePhotoGroupId = 14 [(client.master.common.fk) = "CostumePhotoGroup:id"];
+  string viewConditionSetId = 12 [(client.master.common.fk) = "ConditionSet:id"];
+  string unlockConditionSetId = 13 [(client.master.common.fk) = "ConditionSet:id"];
+  int32 order = 99;
+}
+message PhotoBackgroundList {
+  repeated .client.master.PhotoBackground list = 1;
+}

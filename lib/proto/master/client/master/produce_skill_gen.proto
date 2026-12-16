@@ -1,0 +1,34 @@
+syntax = "proto3";
+package client.master;
+import "client/common/produce_gen.proto";
+import "client/enums/produce_plan_type_gen.proto";
+import "client/enums/produce_split_type_gen.proto";
+import "client/enums/produce_type_gen.proto";
+import "client/enums/skill_rarity_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceSkill {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  int32 level = 2 [(client.master.common.pk) = true];
+  .client.enums.SkillRarity rarity = 5;
+  string tag = 6;
+  .client.enums.ProducePlanType planType = 7;
+  .client.enums.ProduceType produceType = 18;
+  .client.enums.ProduceSplitType produceSplitType = 20;
+  int32 activationCount = 8;
+  string produceEffectId1 = 9 [(client.master.common.fk) = "ProduceEffect:id"];
+  string produceTriggerId1 = 10 [(client.master.common.fk) = "ProduceTrigger:id"];
+  int32 activationRatePermil1 = 11;
+  string produceEffectId2 = 12 [(client.master.common.fk) = "ProduceEffect:id"];
+  string produceTriggerId2 = 13 [(client.master.common.fk) = "ProduceTrigger:id"];
+  int32 activationRatePermil2 = 14;
+  string produceEffectId3 = 15 [(client.master.common.fk) = "ProduceEffect:id"];
+  string produceTriggerId3 = 16 [(client.master.common.fk) = "ProduceTrigger:id"];
+  int32 activationRatePermil3 = 17;
+  repeated .client.common.ProduceDescriptionSegment produceDescriptions = 19;
+}
+message ProduceSkillList {
+  repeated .client.master.ProduceSkill list = 1;
+}

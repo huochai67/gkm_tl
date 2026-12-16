@@ -1,0 +1,26 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceAdvType {
+  ProduceAdvType_Unknown = 0;
+  ProduceAdvType_BeforeFinalLessonHard = 1;
+  ProduceAdvType_BeforeMid1LessonHard = 2;
+  ProduceAdvType_BeforeMid2LessonHard = 3;
+  ProduceAdvType_BeforeFinalAuditionRefresh = 10;
+  ProduceAdvType_BeforeMid1AuditionRefresh = 11;
+  ProduceAdvType_BeforeMid2AuditionRefresh = 12;
+  ProduceAdvType_BeforeFinalAuditionSelect = 13;
+  ProduceAdvType_BeforeMid1AuditionSelect = 14;
+  ProduceAdvType_BeforeMid2AuditionSelect = 15;
+  ProduceAdvType_Introduction = 17;
+  ProduceAdvType_StepSkip = 18;
+  ProduceAdvType_Opening = 19;
+  ProduceAdvType_ProduceResultTrueEnd = 20;
+  ProduceAdvType_ProduceResultA = 21;
+  ProduceAdvType_ProduceResultB = 22;
+  ProduceAdvType_ProduceResultC = 23;
+  ProduceAdvType_ProduceResultFailedFinal = 24;
+  ProduceAdvType_ProduceResultFailedMid1 = 25;
+  ProduceAdvType_ProduceResultFailedMid2 = 26;
+}

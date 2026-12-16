@@ -1,0 +1,22 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum EventType {
+  EventType_Unknown = 0;
+  EventType_MissionDailyRelease = 1;
+  EventType_MissionPanel = 2;
+  EventType_ProduceHighScore = 3;
+  EventType_StoryCampaign = 4;
+  EventType_StoryEvent = 5;
+  EventType_StoryEventMainStory = 6;
+  EventType_StoryEventBoxGasha = 7;
+  EventType_StoryEventGuildMission = 8;
+  EventType_GvgRaid = 9;
+  EventType_DearnessBoost = 10;
+  EventType_Tour = 11;
+  EventType_Research = 12;
+  EventType_Trail = 13;
+  EventType_MemoryRemake = 14;
+  EventType_StoryEventUnitStory = 15;
+}

@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message HelpInfo {
+  option (client.master.common.table) = true;
+  string type = 2 [(client.master.common.pk) = true];
+  repeated string helpCategoryIds = 3 [(client.master.common.fk) = "HelpCategory:id"];
+  string openHelpCategoryId = 4 [(client.master.common.fk) = "HelpCategory:id"];
+  string openHelpContentId = 5 [(client.master.common.fk) = "HelpContent:id:openHelpCategoryId"];
+}
+message HelpInfoList {
+  repeated .client.master.HelpInfo list = 1;
+}

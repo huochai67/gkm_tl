@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum HomeLocationType {
+  HomeLocationType_Unknown = 0;
+  HomeLocationType_Home = 1;
+  HomeLocationType_Idol = 2;
+  HomeLocationType_Contest = 3;
+  HomeLocationType_Story1 = 4;
+  HomeLocationType_Story2 = 5;
+}

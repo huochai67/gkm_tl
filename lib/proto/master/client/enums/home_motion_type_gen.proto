@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum HomeMotionType {
+  HomeMotionType_Unknown = 0;
+  HomeMotionType_Wait1 = 1;
+  HomeMotionType_Wait2 = 2;
+  HomeMotionType_Reaction = 3;
+  HomeMotionType_ReactionOnce = 4;
+  HomeMotionType_WaitLookAround = 5;
+  HomeMotionType_MultipleTaps = 6;
+  HomeMotionType_Transition = 7;
+  HomeMotionType_WaitOnce = 8;
+}

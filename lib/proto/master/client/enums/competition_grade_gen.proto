@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum CompetitionGrade {
+  CompetitionGrade_Unknown = 0;
+  CompetitionGrade_1 = 1;
+  CompetitionGrade_2 = 2;
+  CompetitionGrade_3 = 3;
+  CompetitionGrade_4 = 4;
+  CompetitionGrade_5 = 5;
+  CompetitionGrade_6 = 6;
+  CompetitionGrade_7 = 7;
+  CompetitionGrade_8 = 8;
+}

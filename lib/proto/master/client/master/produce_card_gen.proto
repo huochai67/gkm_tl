@@ -1,0 +1,73 @@
+syntax = "proto3";
+package client.master;
+import "client/common/produce_gen.proto";
+import "client/enums/exam_cost_type_gen.proto";
+import "client/enums/produce_card_category_gen.proto";
+import "client/enums/produce_card_move_effect_trigger_type_gen.proto";
+import "client/enums/produce_card_move_position_type_gen.proto";
+import "client/enums/produce_card_plan4_group_type_gen.proto";
+import "client/enums/produce_card_rarity_gen.proto";
+import "client/enums/produce_plan_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ProduceCard {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  int32 upgradeCount = 2 [(client.master.common.pk) = true];
+  string name = 3;
+  string assetId = 5;
+  bool isCharacterAsset = 6;
+  string voiceAssetId = 48;
+  .client.enums.ProduceCardRarity rarity = 7;
+  .client.enums.ProducePlanType planType = 8;
+  .client.enums.ProduceCardCategory category = 9;
+  .client.enums.ProduceCardPlan4GroupType plan4GroupType = 51;
+  int32 stamina = 10;
+  int32 forceStamina = 11;
+  .client.enums.ExamCostType costType = 12;
+  int32 costValue = 13;
+  string playProduceExamTriggerId = 17 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  repeated .client.master.ProduceCard.PlayEffect playEffects = 21;
+  .client.enums.ProduceCardMovePositionType playMovePositionType = 22;
+  .client.enums.ProduceCardMoveEffectTriggerType moveEffectTriggerType = 23;
+  repeated string moveProduceExamEffectIds = 24 [(client.master.common.fk) = "ProduceExamEffect:id"];
+  bool isEndTurnLost = 25;
+  bool isInitial = 26;
+  bool isRestrict = 27;
+  string produceCardStatusEnchantId = 28 [(client.master.common.fk) = "ProduceCardStatusEnchant:id"];
+  string searchTag = 29 [(client.master.common.fk) = "ProduceCardTag:id"];
+  bool libraryHidden = 30;
+  bool noDeckDuplication = 31;
+  bool isReward = 32;
+  repeated .client.common.ProduceDescriptionSegment produceDescriptions = 33;
+  int32 unlockProducerLevel = 35;
+  int32 rentalUnlockProducerLevel = 36;
+  int32 evaluation = 37;
+  string originIdolCardId = 39 [(client.master.common.fk) = "IdolCard:id"];
+  string originSupportCardId = 40 [(client.master.common.fk) = "SupportCard:id"];
+  bool isInitialDeckProduceCard = 41;
+  repeated string effectGroupIds = 42 [(client.master.common.fk) = "EffectGroup:id"];
+  repeated string produceCardCustomizeIds = 43;
+  int32 maxCustomizeCount = 44;
+  bool isConversion = 45;
+  repeated string moveProduceExamTriggerIds = 46 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+  string originCharacterId = 47 [(client.master.common.fk) = "Character:id"];
+  string originPrimaStellaIdolCardId = 50 [(client.master.common.fk) = "IdolCard:id"];
+  bool isRefine = 52;
+  int64 viewStartTime = 97;
+  bool isLimited = 99;
+  int64 order = 100;
+  message PlayEffect {
+    string produceExamTriggerId = 1 [(client.master.common.fk) = "ProduceExamTrigger:id"];
+    string produceExamEffectId = 2 [(client.master.common.fk) = "ProduceExamEffect:id"];
+    bool hideIcon = 3;
+    bool isOncePlayEffect = 4;
+  }
+  message PlayEffectList {
+    repeated .client.master.ProduceCard.PlayEffect list = 1;
+  }
+}
+message ProduceCardList {
+  repeated .client.master.ProduceCard list = 1;
+}

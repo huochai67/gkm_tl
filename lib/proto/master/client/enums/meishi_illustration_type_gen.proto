@@ -1,0 +1,14 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum MeishiIllustrationType {
+  MeishiIllustrationType_Unknown = 0;
+  MeishiIllustrationType_Idol = 1;
+  MeishiIllustrationType_SDCharacter = 2;
+  MeishiIllustrationType_IdolSign = 3;
+  MeishiIllustrationType_Logo = 4;
+  MeishiIllustrationType_PictoIcon = 5;
+  MeishiIllustrationType_Badge = 6;
+  MeishiIllustrationType_Other = 99;
+}

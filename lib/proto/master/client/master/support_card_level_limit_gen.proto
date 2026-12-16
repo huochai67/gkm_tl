@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/support_card_level_limit_rank_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message SupportCardLevelLimit {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  .client.enums.SupportCardLevelLimitRank rank = 2 [(client.master.common.pk) = true];
+  int32 levelLimit = 3;
+}
+message SupportCardLevelLimitList {
+  repeated .client.master.SupportCardLevelLimit list = 1;
+}

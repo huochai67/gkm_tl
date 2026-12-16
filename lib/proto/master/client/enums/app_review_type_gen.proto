@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum AppReviewType {
+  AppReviewType_Unknown = 0;
+  AppReviewType_Gasha = 1;
+  AppReviewType_MainTask = 2;
+  AppReviewType_Achievement = 3;
+  AppReviewType_ProduceClear = 4;
+}

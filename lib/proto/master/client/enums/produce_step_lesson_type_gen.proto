@@ -1,0 +1,23 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceStepLessonType {
+  ProduceStepLessonType_Unknown = 0;
+  ProduceStepLessonType_Lesson = 1;
+  ProduceStepLessonType_LessonNormal = 2;
+  ProduceStepLessonType_LessonSp = 3;
+  ProduceStepLessonType_LessonHard = 4;
+  ProduceStepLessonType_LessonVocal = 5;
+  ProduceStepLessonType_LessonDance = 6;
+  ProduceStepLessonType_LessonVisual = 7;
+  ProduceStepLessonType_LessonVocalNormal = 8;
+  ProduceStepLessonType_LessonVocalSp = 9;
+  ProduceStepLessonType_LessonVocalHard = 10;
+  ProduceStepLessonType_LessonDanceNormal = 11;
+  ProduceStepLessonType_LessonDanceSp = 12;
+  ProduceStepLessonType_LessonDanceHard = 13;
+  ProduceStepLessonType_LessonVisualNormal = 14;
+  ProduceStepLessonType_LessonVisualSp = 15;
+  ProduceStepLessonType_LessonVisualHard = 16;
+}

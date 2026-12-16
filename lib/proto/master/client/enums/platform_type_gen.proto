@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum PlatformType {
+  PlatformType_Unknown = 0;
+  PlatformType_IOS = 1;
+  PlatformType_Android = 2;
+  PlatformType_DMM = 3;
+  PlatformType_SBPS = 4;
+  PlatformType_Other = 999;
+}

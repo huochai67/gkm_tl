@@ -1,0 +1,13 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceStepAuditionMotionType {
+  ProduceStepAuditionMotionType_Unknown = 0;
+  ProduceStepAuditionMotionType_Start = 1;
+  ProduceStepAuditionMotionType_Result1 = 2;
+  ProduceStepAuditionMotionType_Result2 = 3;
+  ProduceStepAuditionMotionType_Result3 = 4;
+  ProduceStepAuditionMotionType_Failure = 5;
+  ProduceStepAuditionMotionType_PreResult = 6;
+}

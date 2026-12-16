@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum TutorialProduceCommandType {
+  TutorialProduceCommandType_Unknown = 0;
+  TutorialProduceCommandType_Start = 1;
+  TutorialProduceCommandType_Next = 2;
+  TutorialProduceCommandType_StepLessonEnd = 3;
+  TutorialProduceCommandType_StepPresentReceive = 4;
+  TutorialProduceCommandType_StepAuditionExamEnd = 5;
+  TutorialProduceCommandType_StepAuditionEnd = 6;
+  TutorialProduceCommandType_CheckBeforeLiveProduceEvaluation = 7;
+  TutorialProduceCommandType_Result = 8;
+}

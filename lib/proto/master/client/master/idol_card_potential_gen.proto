@@ -1,0 +1,22 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/idol_card_potential_effect_type_gen.proto";
+import "client/enums/idol_card_potential_rank_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message IdolCardPotential {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  .client.enums.IdolCardPotentialRank rank = 2 [(client.master.common.pk) = true];
+  repeated .client.enums.IdolCardPotentialEffectType effectTypes = 3;
+  int32 effectValue = 4;
+  int32 produceVocalGrowthRatePermil = 5;
+  int32 produceDanceGrowthRatePermil = 6;
+  int32 produceVisualGrowthRatePermil = 7;
+  bool anotherCostumeProvide = 8;
+  int32 consumptionPiece = 9;
+}
+message IdolCardPotentialList {
+  repeated .client.master.IdolCardPotential list = 1;
+}

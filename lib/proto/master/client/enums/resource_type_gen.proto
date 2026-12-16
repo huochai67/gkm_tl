@@ -1,0 +1,37 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ResourceType {
+  ResourceType_Unknown = 0;
+  ResourceType_ProduceCard = 1;
+  ResourceType_Item = 2;
+  ResourceType_Memory = 3;
+  ResourceType_SupportCard = 4;
+  ResourceType_IdolCardSkin = 5;
+  ResourceType_MissionPassPoint = 6;
+  ResourceType_MissionPassPremiumPass = 7;
+  ResourceType_ActionPoint = 8;
+  ResourceType_UserEXP = 9;
+  ResourceType_FanCount = 10;
+  ResourceType_FriendFollowLimitCount = 11;
+  ResourceType_Music = 12;
+  ResourceType_CostumeHead = 13;
+  ResourceType_Costume = 14;
+  ResourceType_MeishiBaseAsset = 15;
+  ResourceType_MeishiIllustrationAsset = 16;
+  ResourceType_InvitationPoint = 17;
+  ResourceType_Story = 18;
+  ResourceType_StoryEventPoint = 19;
+  ResourceType_PvpRatePlayCount = 20;
+  ResourceType_PhotoBackground = 21;
+  ResourceType_PhotoPose = 22;
+  ResourceType_DearnessPoint = 23;
+  ResourceType_Badge = 24;
+  ResourceType_CompetitionPlayCount = 25;
+  ResourceType_ProduceCardConversion = 26;
+  ResourceType_ProduceCardSkin = 27;
+  ResourceType_JewelTotal = 1100;
+  ResourceType_JewelPaidOnly = 1101;
+  ResourceType_Set = 9999;
+}

@@ -1,0 +1,33 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ItemType {
+  ItemType_Unknown = 0;
+  ItemType_Money = 1;
+  ItemType_ProduceContinue = 2;
+  ItemType_SupportCardEnhancePoint = 3;
+  ItemType_ActionPointRecovery = 4;
+  ItemType_IdolCardLevelLimitMaterial = 5;
+  ItemType_ProduceRerollMemory = 6;
+  ItemType_GashaTicket = 7;
+  ItemType_Coin = 8;
+  ItemType_ExchangeMaterial = 9;
+  ItemType_Medal = 10;
+  ItemType_IdolCardPiece = 11;
+  ItemType_FriendCoin = 12;
+  ItemType_PvpRateCoin = 13;
+  ItemType_StoryUnlockKey = 14;
+  ItemType_ExchangeTicket = 15;
+  ItemType_ProduceLiveUnlockItem = 16;
+  ItemType_IdolCardPotentialRankUpgrade = 17;
+  ItemType_SupportCardLevelLimitRankUpgrade = 18;
+  ItemType_MemoryInherit = 19;
+  ItemType_DearnessStoryUnlock = 20;
+  ItemType_CompetitionCoin = 21;
+  ItemType_IdolCardCharacterPiece = 22;
+  ItemType_UnitStoryUnlock = 23;
+  ItemType_RefineExchange = 24;
+  ItemType_ProduceBoostRewardSupportCardEnhancePoint = 102;
+  ItemType_ProduceBoostRewardIdolCardLevelLimitMaterial = 103;
+}

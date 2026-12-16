@@ -1,0 +1,31 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceResourceType {
+  ProduceResourceType_Unknown = 0;
+  ProduceResourceType_ProduceCard = 1;
+  ProduceResourceType_ProduceItem = 2;
+  ProduceResourceType_ProduceDrink = 3;
+  ProduceResourceType_ProducePoint = 4;
+  ProduceResourceType_Stamina = 5;
+  ProduceResourceType_ParameterVocal = 6;
+  ProduceResourceType_ParameterDance = 7;
+  ProduceResourceType_ParameterVisual = 8;
+  ProduceResourceType_Vote = 9;
+  ProduceResourceType_Star = 10;
+  ProduceResourceType_ProduceCustomizeItem = 11;
+  ProduceResourceType_RefinePark = 12;
+  ProduceResourceType_MaxStamina = 13;
+  ProduceResourceType_RewardReroll = 14;
+  ProduceResourceType_IdolCardProduceCard = 15;
+  ProduceResourceType_SupportCardProduceCard = 16;
+  ProduceResourceType_IdolCardProduceItem = 17;
+  ProduceResourceType_SupportCardProduceItem = 18;
+  ProduceResourceType_HighScoreGold = 100;
+  ProduceResourceType_CardChange = 994;
+  ProduceResourceType_CardCustomize = 995;
+  ProduceResourceType_CardUpgrade = 997;
+  ProduceResourceType_CardDelete = 998;
+  ProduceResourceType_Set = 999;
+}

@@ -1,0 +1,17 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/produce_effect_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message SupportCardProduceSkillFilter {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string title = 2;
+  int32 order = 3;
+  repeated .client.enums.ProduceEffectType produceEffectTypes = 100;
+  repeated string produceTriggerIds = 101 [(client.master.common.fk) = "ProduceTrigger:id"];
+}
+message SupportCardProduceSkillFilterList {
+  repeated .client.master.SupportCardProduceSkillFilter list = 1;
+}

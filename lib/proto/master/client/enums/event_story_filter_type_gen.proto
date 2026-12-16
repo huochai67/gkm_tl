@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum EventStoryFilterType {
+  EventStoryFilterType_Unknown = 0;
+  EventStoryFilterType_StoryEvent = 1;
+  EventStoryFilterType_SeasonEvent = 2;
+  EventStoryFilterType_GvgRaid = 3;
+  EventStoryFilterType_Tour = 4;
+}

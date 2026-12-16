@@ -1,0 +1,18 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum GashaAnimationStepType {
+  GashaAnimationStepType_Unknown = 0;
+  GashaAnimationStepType_Start = 1;
+  GashaAnimationStepType_Tap = 2;
+  GashaAnimationStepType_Monitor = 3;
+  GashaAnimationStepType_Step1 = 4;
+  GashaAnimationStepType_Step2 = 5;
+  GashaAnimationStepType_Step3 = 6;
+  GashaAnimationStepType_Step4 = 7;
+  GashaAnimationStepType_Freeze = 8;
+  GashaAnimationStepType_FreezeAfter = 9;
+  GashaAnimationStepType_LightList = 10;
+  GashaAnimationStepType_End = 11;
+}

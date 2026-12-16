@@ -1,0 +1,19 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/gasha_animation_rarity_gen.proto";
+import "client/enums/gasha_animation_step_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message GashaAnimationStep {
+  option (client.master.common.table) = true;
+  .client.enums.GashaAnimationRarity rarity = 1 [(client.master.common.pk) = true];
+  .client.enums.GashaAnimationStepType currentStepType = 2 [(client.master.common.pk) = true];
+  int32 currentNumber = 3 [(client.master.common.pk) = true];
+  .client.enums.GashaAnimationStepType nextStepType = 4 [(client.master.common.pk) = true];
+  int32 nextNumber = 5 [(client.master.common.pk) = true];
+  int32 ratio = 6;
+}
+message GashaAnimationStepList {
+  repeated .client.master.GashaAnimationStep list = 1;
+}

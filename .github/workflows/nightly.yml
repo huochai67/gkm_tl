@@ -1,0 +1,119 @@
+name: Nightly Build
+
+on:
+  schedule:
+    # 05:00 Asia/Shanghai (UTC+8)
+    - cron: "0 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nightly-release
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    env:
+      LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_MODEL: ${{ secrets.LLM_MODEL }}
+      TZ: Asia/Shanghai
+      MASTER_REFRESH_TOKEN: ${{ secrets.MASTER_REFRESH_TOKEN }}
+      MASTER_APP_VERSION: ${{ vars.MASTER_APP_VERSION }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run regression tests
+        run: uv run python -m unittest discover -s tests
+
+      - name: Restore incremental translation state
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            cache/state.db
+            cache/state.db-wal
+            cache/server
+            cache/mod
+            cache/nightly
+            cache/octo
+            output/GakumasTranslationData
+            output/GakumasTranslationData.zip
+          key: gkm-tl-v2-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            gkm-tl-v2-
+
+      - name: Build nightly package
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="$(gh release view nightly --json body -q '.body' 2>/dev/null || true)"
+          prev_sha="$(printf '%s\n' "$notes" | sed -n 's/^SHA-256: //p' | head -n 1)"
+          export BUILD_VERSION="nightly-$(date +%F)"
+          uv run python run.py
+          # Packaging has already required a current differential audit for every ADV.
+          sha="$(sha256sum output/GakumasTranslationData.zip | cut -d ' ' -f 1)"
+          if [ "$prev_sha" = "$sha" ]; then
+            echo "has_new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Preserve verified batches and input caches
+        if: always() && hashFiles('cache/state.db') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            cache/state.db
+            cache/state.db-wal
+            cache/server
+            cache/mod
+            cache/nightly
+            cache/octo
+            output/GakumasTranslationData
+            output/GakumasTranslationData.zip
+          key: gkm-tl-v2-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload quality and run reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: translation-reports
+          path: cache/reports/
+          if-no-files-found: ignore
+
+      - name: Generate release notes
+        if: steps.build.outputs.has_new == 'true'
+        run: |
+          upstream_version="$(tr -d '\r\n' < cache/mod/version.txt)"
+          octo_revision="$(uv run python -c 'import json; print(json.load(open("cache/server/octo_index.json", encoding="utf-8"))["revision"])')"
+          master_version="$(uv run python -c 'import json; print(json.load(open("cache/source_manifest.json", encoding="utf-8"))["master_version"])')"
+          build_time="$(date '+%Y-%m-%d %H:%M:%S %Z')"
+          package_sha256="$(sha256sum output/GakumasTranslationData.zip | cut -d ' ' -f 1)"
+          cat > release-notes.md <<EOF
+          Upstream Version: $upstream_version
+          Octo Revision: $octo_revision
+          Master Version: $master_version
+          Built at: $build_time
+          SHA-256: $package_sha256
+          EOF
+
+      - name: Publish nightly release
+        if: steps.build.outputs.has_new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view nightly >/dev/null 2>&1 || gh release create nightly --title "Nightly" --notes-file release-notes.md
+          gh release upload nightly output/GakumasTranslationData.zip --clobber
+          gh release edit nightly --title "Nightly" --notes-file release-notes.md

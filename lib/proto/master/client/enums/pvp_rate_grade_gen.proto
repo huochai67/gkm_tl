@@ -1,0 +1,15 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum PvpRateGrade {
+  PvpRateGrade_Unknown = 0;
+  PvpRateGrade_1 = 1;
+  PvpRateGrade_2 = 2;
+  PvpRateGrade_3 = 3;
+  PvpRateGrade_4 = 4;
+  PvpRateGrade_5 = 5;
+  PvpRateGrade_6 = 6;
+  PvpRateGrade_7 = 7;
+  PvpRateGrade_8 = 8;
+}

@@ -1,0 +1,19 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceTriggerOriginType {
+  ProduceTriggerOriginType_Unknown = 0;
+  ProduceTriggerOriginType_Character = 1;
+  ProduceTriggerOriginType_IdolCard = 2;
+  ProduceTriggerOriginType_SupportCard = 3;
+  ProduceTriggerOriginType_Memory = 4;
+  ProduceTriggerOriginType_Event = 5;
+  ProduceTriggerOriginType_Item = 6;
+  ProduceTriggerOriginType_Drink = 7;
+  ProduceTriggerOriginType_Produce = 8;
+  ProduceTriggerOriginType_DearnessStory = 9;
+  ProduceTriggerOriginType_ProduceCustomizeItem = 10;
+  ProduceTriggerOriginType_ProduceGrowthPanel = 11;
+  ProduceTriggerOriginType_RefinePark = 12;
+}

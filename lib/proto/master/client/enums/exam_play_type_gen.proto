@@ -1,0 +1,12 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ExamPlayType {
+  ExamPlayType_Unknown = 0;
+  ExamPlayType_AutoPlay = 1;
+  ExamPlayType_ManualPlayLesson = 2;
+  ExamPlayType_ManualPlayLessonHard = 3;
+  ExamPlayType_ManualPlayAudition = 4;
+  ExamPlayType_AutoPlayCompetition = 5;
+}

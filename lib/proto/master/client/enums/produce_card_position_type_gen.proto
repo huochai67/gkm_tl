@@ -1,0 +1,23 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ProduceCardPositionType {
+  ProduceCardPositionType_Unknown = 0;
+  ProduceCardPositionType_None = 1;
+  ProduceCardPositionType_Hand = 2;
+  ProduceCardPositionType_Deck = 3;
+  ProduceCardPositionType_Grave = 4;
+  ProduceCardPositionType_Lost = 5;
+  ProduceCardPositionType_DeckAll = 6;
+  ProduceCardPositionType_RandomPool = 7;
+  ProduceCardPositionType_Playing = 8;
+  ProduceCardPositionType_PlayHand = 9;
+  ProduceCardPositionType_Target = 11;
+  ProduceCardPositionType_Self = 12;
+  ProduceCardPositionType_Hold = 13;
+  ProduceCardPositionType_DeckGrave = 14;
+  ProduceCardPositionType_NotLost = 15;
+  ProduceCardPositionType_PlayingFusionTop = 16;
+  ProduceCardPositionType_Remove = 17;
+}

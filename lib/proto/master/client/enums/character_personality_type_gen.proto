@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum CharacterPersonalityType {
+  CharacterPersonalityType_Unknown = 0;
+  CharacterPersonalityType_A = 1;
+  CharacterPersonalityType_B = 2;
+  CharacterPersonalityType_C = 3;
+  CharacterPersonalityType_D = 4;
+}

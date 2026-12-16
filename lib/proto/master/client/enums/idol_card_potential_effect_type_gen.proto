@@ -1,0 +1,11 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum IdolCardPotentialEffectType {
+  IdolCardPotentialEffectType_Unknown = 0;
+  IdolCardPotentialEffectType_ProduceVoDaViGrowthRatePermil = 1;
+  IdolCardPotentialEffectType_ProduceStamina = 2;
+  IdolCardPotentialEffectType_InitialProduceItemChange = 3;
+  IdolCardPotentialEffectType_ProduceSkill = 4;
+}

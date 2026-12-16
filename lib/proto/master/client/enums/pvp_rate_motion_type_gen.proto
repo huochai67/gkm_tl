@@ -1,0 +1,9 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum PvpRateMotionType {
+  PvpRateMotionType_Unknown = 0;
+  PvpRateMotionType_Win = 1;
+  PvpRateMotionType_Lose = 2;
+}

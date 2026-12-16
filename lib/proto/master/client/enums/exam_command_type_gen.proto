@@ -1,0 +1,25 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum ExamCommandType {
+  ExamCommandType_Unknown = 0;
+  ExamCommandType_TurnDraw = 1;
+  ExamCommandType_UseHand = 2;
+  ExamCommandType_UseDrink = 3;
+  ExamCommandType_UsePool = 4;
+  ExamCommandType_PlayEffect = 5;
+  ExamCommandType_MovePlayCard = 6;
+  ExamCommandType_TurnCheck = 7;
+  ExamCommandType_PhaseChange = 8;
+  ExamCommandType_SeparateActivity = 9;
+  ExamCommandType_SeparateTrigger = 10;
+  ExamCommandType_NoUsableCardActivity = 11;
+  ExamCommandType_TurnEnd = 12;
+  ExamCommandType_UserCardAfterCheck = 13;
+  ExamCommandType_CardEnchantTrigger = 14;
+  ExamCommandType_SupportCardUpgrade = 15;
+  ExamCommandType_Panic = 16;
+  ExamCommandType_ForcePlayReview = 17;
+  ExamCommandType_FusionMemberActivation = 18;
+}

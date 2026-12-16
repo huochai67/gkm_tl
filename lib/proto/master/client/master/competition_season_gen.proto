@@ -1,0 +1,48 @@
+syntax = "proto3";
+package client.master;
+import "client/enums/competition_grade_gen.proto";
+import "client/enums/competition_stage_type_gen.proto";
+import "client/enums/produce_exam_effect_type_gen.proto";
+import "client/enums/produce_plan_type_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message CompetitionSeason {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  string competitionGradeLineId = 10 [(client.master.common.fk) = "CompetitionGradeLine:id"];
+  string competitionStaticGradeId = 12 [(client.master.common.fk) = "CompetitionStaticGrade:id"];
+  string competitionPlayRewardSetId = 13 [(client.master.common.fk) = "CompetitionPlayRewardSet:id"];
+  string competitionWinCountRewardSetId = 14 [(client.master.common.fk) = "CompetitionWinCountRewardSet:id"];
+  string competitionRankRewardSetId = 15 [(client.master.common.fk) = "CompetitionRankRewardSet:id"];
+  string examSettingId = 16 [(client.master.common.fk) = "ExamSetting:id"];
+  string examContestEmbedProduceCardId = 17 [(client.master.common.fk) = "ExamContestEmbedProduceCard:id"];
+  repeated .client.master.CompetitionSeason.GradeConfig gradeConfigs = 99;
+  int64 prepareStartTime = 100;
+  int64 startTime = 101;
+  int64 endTime = 102;
+  int32 maxGroupMemberCount = 103;
+  bool isPreSeason = 500;
+  message Stage {
+    .client.enums.CompetitionStageType stageType = 1;
+    .client.enums.ProducePlanType planType = 2;
+    repeated string produceItemIds = 3 [(client.master.common.fk) = "ProduceItem:id"];
+    string produceExamGimmickEffectGroupId = 4 [(client.master.common.fk) = "ProduceExamGimmickEffectGroup:id"];
+    string produceExamBattleConfigId = 5 [(client.master.common.fk) = "ProduceExamBattleConfig:id"];
+    .client.enums.ProduceExamEffectType examEffectType = 6;
+  }
+  message StageList {
+    repeated .client.master.CompetitionSeason.Stage list = 1;
+  }
+  message GradeConfig {
+    .client.enums.CompetitionGrade grade = 1;
+    repeated .client.master.CompetitionSeason.Stage stages = 2;
+  }
+  message GradeConfigList {
+    repeated .client.master.CompetitionSeason.GradeConfig list = 1;
+  }
+}
+message CompetitionSeasonList {
+  repeated .client.master.CompetitionSeason list = 1;
+}

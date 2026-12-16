@@ -1,0 +1,18 @@
+syntax = "proto3";
+package client.master;
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message GvgRaid {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string name = 2;
+  string titleAssetId = 3;
+  string bannerAssetId = 5;
+  string storyGroupId = 9 [(client.master.common.fk) = "StoryGroup:id"];
+  string examSettingId = 21 [(client.master.common.fk) = "ExamSetting:id"];
+  int32 order = 104;
+}
+message GvgRaidList {
+  repeated .client.master.GvgRaid list = 1;
+}

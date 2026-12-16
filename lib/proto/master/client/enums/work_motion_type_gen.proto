@@ -1,0 +1,13 @@
+syntax = "proto3";
+package client.enums;
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/enums";
+option csharp_namespace = "Campus.Common.Proto.Client.Enums";
+enum WorkMotionType {
+  WorkMotionType_Unknown = 0;
+  WorkMotionType_CharacterSelectWait = 1;
+  WorkMotionType_CharacterSelectReaction = 2;
+  WorkMotionType_StartNormal = 3;
+  WorkMotionType_StartFine = 4;
+  WorkMotionType_FinishNormal = 5;
+  WorkMotionType_FinishExcellent = 6;
+}

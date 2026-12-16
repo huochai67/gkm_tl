@@ -1,0 +1,42 @@
+syntax = "proto3";
+package client.master;
+import "client/common/reward_gen.proto";
+import "client/enums/reset_timing_type_gen.proto";
+import "client/enums/resource_type_gen.proto";
+import "client/enums/shop_item_label_type_gen.proto";
+import "client/enums/weekday_gen.proto";
+import "client/master/common/options.proto";
+option go_package = "github.com/QualiArts/campus-server/pkg/domain/proto/client/master";
+option csharp_namespace = "Campus.Common.Proto.Client.Master";
+message ShopItem {
+  option (client.master.common.table) = true;
+  string id = 1 [(client.master.common.pk) = true];
+  string shopId = 2 [(client.master.common.fk) = "Shop:id"];
+  string name = 3;
+  repeated .client.enums.ShopItemLabelType labelTypes = 4;
+  string assetId = 7;
+  string shopProductId = 8 [(client.master.common.fk) = "ShopProduct:id"];
+  int32 totalJewelQuantity = 10;
+  int32 paidOnlyJewelQuantity = 11;
+  repeated .client.common.Reward rewards = 15;
+  string viewConditionSetId = 16 [(client.master.common.fk) = "ConditionSet:id"];
+  string unlockConditionSetId = 17 [(client.master.common.fk) = "ConditionSet:id"];
+  .client.enums.ResetTimingType resetTimingType = 18;
+  int32 resetHour = 19;
+  int32 resetMinute = 20;
+  .client.enums.Weekday resetWeekday = 21;
+  int32 resetDay = 22;
+  int32 purchaseLimit = 23;
+  bool isHideRecommend = 26;
+  .client.enums.ResourceType consumptionResourceType = 30;
+  string consumptionResourceId = 31;
+  int32 consumptionResourceQuantity = 32;
+  string costumeHeadId = 33 [(client.master.common.fk) = "CostumeHead:id"];
+  string costumeId = 34 [(client.master.common.fk) = "Costume:id"];
+  int64 startTime = 97;
+  int64 endTime = 98;
+  int32 order = 99;
+}
+message ShopItemList {
+  repeated .client.master.ShopItem list = 1;
+}
