@@ -7,6 +7,7 @@ import re
 import unicodedata
 from collections import Counter, defaultdict
 
+from lib.master_description import description_error
 from lib.parser_resource import _normalize_resource_translation, wrap_resource_translation
 from lib.script_checker import (
     check_events,
@@ -47,6 +48,8 @@ def validate_translation(item: dict, cn: str) -> str | None:
         return "空译文"
     jp = item.get("jp", "")
     category = item.get("category")
+    if item.get("slots") and (error := description_error(item, cn)):
+        return error
     if category == "generic":
         # Lyrics have an optional trailing record separator outside the actual text.
         jp = re.sub(r"(?:\r\n|[\r\n])\Z", "", jp)

@@ -183,6 +183,8 @@ class State:
                 sid = prior['segment_id'] if prior else uuid4().hex
                 jp = item['jp']
                 source_hash = digest(jp, item.get('speaker'), item.get('command'))
+                if 'description' in item:
+                    source_hash = digest(source_hash, item['description'], item['slots'])
                 status = item['status']
                 existing = item.get('existing_cn', '')
                 cn, origin, review = None, '', None
@@ -197,7 +199,7 @@ class State:
                     elif status == 'new' and prior['status'] == 'changed' and prior.get('existing_cn'):
                         existing, status = prior['existing_cn'], 'changed'
                         item['old_jp'] = prior.get('old_jp')
-                elif prior and prior['cn'] and status == 'new' and category != 'resource':
+                elif prior and prior['cn'] and status == 'new' and category != 'resource' and 'description' not in item:
                     # Keyed data can deliberately keep the old translation for review.
                     # Never attach an old ADV translation to a new line by location alone.
                     existing, status = prior['cn'], 'changed'
@@ -237,6 +239,22 @@ class State:
     def review(self, item: dict, reason: str):
         self.db.execute('UPDATE segments SET review=? WHERE id=? AND source_hash=?',
                         (reason, item['segment_id'], item['source_hash']))
+
+    def description_refs(self, item: dict) -> list[str]:
+        """Look up linked cards and label names by both target ID and exact Japanese text."""
+        refs = {}
+        for idx in item['slots']:
+            node = item['description'][idx]
+            target = node.get('targetId')
+            if not target:
+                continue
+            jp = node['text']
+            rows = self.db.execute('''SELECT DISTINCT cn FROM segments WHERE jp=? AND cn IS NOT NULL
+                AND review IS NULL AND origin <> 'kept' AND json_extract(payload,'$.field')='name'
+                AND json_extract(payload,'$.record_id')=? LIMIT 2''', (jp, target)).fetchall()
+            if len(rows) == 1:
+                refs[jp] = rows[0][0]
+        return [f'{jp} → {cn}' for jp, cn in refs.items()]
 
     def memory(self, item: dict, limit: int = 8) -> list[dict]:
         """Bounded, indexed exact and shared-prefix lookup. Only decided pairs are eligible."""

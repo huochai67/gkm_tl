@@ -812,9 +812,8 @@ class MasterRegressionTests(unittest.TestCase):
             finally:
                 pm.yaml.load = orig_load
 
-        self.assertEqual(len(loaded_texts), 1)
-        self.assertEqual(len(items), 1)
-        self.assertEqual(items[0]["jp"], "テスト")
+        self.assertEqual(len(loaded_texts), 2)
+        self.assertEqual({item["jp"] for item in items}, {"テスト", "アクティブスキルカード"})
 
     def test_master_keeps_verbatim_music_credits_as_existing(self):
         with tempfile.TemporaryDirectory() as directory:

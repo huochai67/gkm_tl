@@ -11,6 +11,7 @@ from lib.text_utils import LINE_BREAKS, VERBATIM_MASTER_FIELDS
 
 
 STRATEGIES = {
+    "description": "效果描述：结合完整句子翻译指定片段。每条 translation 只返回待译片段，按原顺序用指定分隔符连接。保留每段的数字、正负号、标签和换行；助词可译为空但不能少分隔符。不要输出整句参考或字段名。",
     "dialogue": "角色台词：结合前后文判断指代和情绪，保留角色的称呼、语气和停顿。",
     "narration": "旁白和标题：保持叙事视角与时态连贯，标题凝练，不添加人物口吻。",
     "choice": "分支选项：代入玩家，简洁、平行且相互区分，不补写选择的结果。",
@@ -21,6 +22,8 @@ STRATEGIES = {
 
 
 def strategy(item: dict) -> str:
+    if "description" in item:
+        return "description"
     category = item.get("category")
     if category == "resource":
         if item.get("field", "").startswith("text[") or item.get("command") == "choice":
@@ -138,6 +141,8 @@ def memory_translation(item: dict, candidates: list[dict]) -> str | None:
     choices = set()
     for row in candidates:
         if row["jp"] != item["jp"] or row["category"] != item["category"]:
+            continue
+        if kind == "description" and row["source_hash"] != item["source_hash"]:
             continue
         if row["field"] != item["field"] or (row.get("speaker") or "") != (item.get("speaker") or ""):
             continue

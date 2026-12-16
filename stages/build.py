@@ -14,10 +14,12 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from lib.config import get_cache_dir, load_config, resolve_paths
+from lib.master_description import materialize_description
 from lib.parser_master import (
     index_master_records,
     master_target_index,
     primary_key_paths,
+    validate_descriptions,
 )
 from lib.state import State, digest, file_hash, stamp
 from stages import validate
@@ -60,14 +62,14 @@ def _assign_master_field(record: dict, field_spec: str, cn: str) -> None:
         record[field_spec] = cn
 
 
-def apply_master(out_dir: Path, fname: str, items: list[dict]) -> tuple[int, set[str]]:
+def apply_master(out_dir: Path, fname: str, items: list[dict], *, master_dir: Path | None = None) -> tuple[int, set[str]]:
     """Apply Master translations to `fname`, inserting new records when absent from base."""
     fp = out_dir / "local-files" / "masterTrans" / fname
     existed = fp.exists()
     if existed:
         data = json.loads(fp.read_text(encoding="utf-8"))
         records = data.setdefault("data", [])
-        key_paths = primary_key_paths(data)
+        key_paths = next((it["key_paths"] for it in items if it.get("key_paths")), None) or primary_key_paths(data)
     else:
         inferred_keys = next(
             (it["key_paths"] for it in items if isinstance(it.get("key_paths"), list) and it["key_paths"]),
@@ -76,10 +78,11 @@ def apply_master(out_dir: Path, fname: str, items: list[dict]) -> tuple[int, set
         key_paths = list(inferred_keys)
         records = []
         data = {
-            "rules": {"primaryKeys": key_paths},
+            "rules": {"primaryKeys": list(key_paths)},
             "data": records,
         }
 
+    described = set()
     positions = index_master_records(records, key_paths)
     records_by_id = {
         rec.get("id"): rec for rec in records if isinstance(rec, dict) and rec.get("id")
@@ -90,7 +93,7 @@ def apply_master(out_dir: Path, fname: str, items: list[dict]) -> tuple[int, set
 
     for item in items:
         cn = item.get("cn") or item.get("existing_cn") or ""
-        if not cn:
+        if not cn and "description" not in item:
             continue
 
         record: dict | None = None
@@ -145,10 +148,25 @@ def apply_master(out_dir: Path, fname: str, items: list[dict]) -> tuple[int, set
         if record is None:
             continue
 
-        _assign_master_field(record, item["field"], cn)
+        field = item["field"]
+        if "description" in item:
+            if field not in described:
+                declared = data.setdefault("rules", {}).setdefault("primaryKeys", list(key_paths))
+                for name in item["description_keys"]:
+                    dotted = f"{field}.{name}"
+                    if dotted not in declared:
+                        declared.append(dotted)
+                described.add(field)
+            record[field] = materialize_description(item, cn)
+        else:
+            _assign_master_field(record, field, cn)
         if item.get("uid"):
             applied_uids.add(item["uid"])
         count += 1
+
+    if master_dir and (described or any("producedescriptions." in path.lower()
+                                       for path in data.get("rules", {}).get("primaryKeys", []))):
+        validate_descriptions(master_dir, Path(fname).stem, data, key_paths)
 
     if count > 0 or existed:
         fp.parent.mkdir(parents=True, exist_ok=True)
@@ -306,8 +324,8 @@ def _materialize(state, cfg, paths, work, key, category, base, backend):
     if base:
         shutil.copyfile(paths[base[0]] / key, dest)
     if category == "master":
-        _, applied = apply_master(work, dest.name, items)
-        if any(i["cn"] and i["uid"] not in applied for i in items):
+        _, applied = apply_master(work, dest.name, items, master_dir=paths["server_cache"] / "master")
+        if any((i["cn"] or "description" in i) and i["uid"] not in applied for i in items):
             raise RuntimeError(f"Missing Master target in {key}")
     elif category == "generic":
         apply_generic(work, items)
@@ -321,14 +339,16 @@ def _materialize(state, cfg, paths, work, key, category, base, backend):
 
 def _build(state, cfg, paths, out_dir, work, backend):
     sources = {r["path"]: r for r in state.db.execute("""
-        SELECT * FROM files WHERE category <> 'master' OR
-            EXISTS (SELECT 1 FROM segments WHERE path=files.path)
+        SELECT * FROM files
     """)}
     bases = state.get("overlays", {})
     artifacts = {r["path"]: r for r in state.db.execute("SELECT * FROM artifacts")}
     rules = validate.rules_version()
     builder = digest(file_hash(Path(__file__)), file_hash(Path(__file__).parents[1] / "lib/parser_resource.py"))
-    targets = sources.keys() | bases.keys()
+    populated = {row[0] for row in state.db.execute(
+        "SELECT path FROM files WHERE category <> 'master' OR EXISTS (SELECT 1 FROM segments WHERE path=files.path)"
+    )}
+    targets = populated | bases.keys()
     stats = {"rebuilt": 0, "reused": 0, "removed": 0, "repaired_batches": 0, "checked": 0}
     for key in sorted(targets):
         row = sources.get(key)

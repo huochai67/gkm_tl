@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import re
 from collections import Counter
 from collections.abc import Callable, Iterator
 from itertools import chain
@@ -13,6 +12,7 @@ import yaml
 from yaml import YAMLError
 
 from lib.master import CACHE_NAME, iter_records, iter_translatable_fields, open_cache
+from lib.master_description import description_item, description_keys, is_description
 from lib.state import file_hash
 from lib.text_utils import (
     VERBATIM_MASTER_FIELDS,
@@ -22,11 +22,6 @@ from lib.text_utils import (
 
 _YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
-# Strip nested sequence-of-mappings blocks (e.g. `produceDescriptions:\n  - key: ...`)
-# while keeping scalar string lists (e.g. `Tutorial.yaml` `texts:\n  - |-`).
-_RE_NESTED_MAPPING_SEQ = re.compile(
-    r"(?m)^  [A-Za-z0-9_]+:\r?\n  - [A-Za-z0-9_]+:.*(?:\r?\n(?:  - .*|    .*|\r?(?=\n(?:  - |    ))))*"
-)
 _MISSING = object()
 _DEFAULT_PRIMARY_KEYS = ("id",)
 
@@ -160,14 +155,19 @@ def master_tables(
 def _source_records(master_dir: Path, name: str) -> Iterator[dict]:
     if (master_dir / CACHE_NAME).is_file():
         with open_cache(master_dir) as db:
-            if db.execute("SELECT has_text FROM catalog WHERE name=?", (name,)).fetchone() == (1,):
-                yield from iter_records(db, name)
+            # Old catalogs marked tables with only nested text as empty. Inspect
+            # their stored records once on reindex, without redownloading Master.
+            if db.execute("SELECT has_text FROM catalog WHERE name=?", (name,)).fetchone() != (1,):
+                if db.execute("PRAGMA user_version").fetchone()[0] or not db.execute(
+                    """SELECT 1 FROM records WHERE name=? AND data GLOB '*[ぁ-ヺ一-鿿]*' LIMIT 1""", (name,)
+                ).fetchone():
+                    return
+            yield from iter_records(db, name)
         return
 
     text = (master_dir / f"{name}.yaml").read_text(encoding="utf-8")
     if text.isascii() and "\\u" not in text and "\\U" not in text:
         return
-    text = _RE_NESTED_MAPPING_SEQ.sub("", text)
     if not contains_japanese(text) and "\\u" not in text and "\\U" not in text:
         return
     try:
@@ -220,19 +220,25 @@ def extract_master_table(
         occurrence = key_counts[key]
         key_counts[key] += 1
         fields = tuple(iter_translatable_fields(rec))
-        if fields:
-            pending.append((rec_idx, rec.get("id", ""), key, occurrence, fields))
+        descriptions = [(field, value) for field, value in rec.items() if is_description(field, value)]
+        if fields or descriptions:
+            pending.append((rec_idx, rec.get("id", ""), key, occurrence, fields, descriptions))
     del records
 
     targets = []
-    for overlay, origin in ((primary, "upstream"), (fallback, "nightly")):
-        rows = overlay.get("data") or []
+    declared = overlay.get("rules", {}).get("primaryKeys", [])
+    for layer, origin in ((primary, "upstream"), (fallback, "nightly")):
+        rows = layer.get("data") or []
         if rows:
             targets.append((rows, index_master_records(rows, key_paths), origin))
 
     results = []
-    for rec_idx, rec_id, key, occurrence, fields in pending:
+    for rec_idx, rec_id, key, occurrence, fields, descriptions in pending:
         uid_id = master_uid_id(key, occurrence, key_counts[key], rec_idx)
+        parent = {
+            "category": "master", "file": f"{name}.json", "record_id": rec_id,
+            "key_paths": key_paths, "key": list(key), "key_occurrence": occurrence,
+        }
         matches = []
         for rows, positions, origin in targets:
             position = master_target_index(positions, key, occurrence)
@@ -266,19 +272,47 @@ def extract_master_table(
                 status = "changed" if changed else "existing"
             results.append({
                 "uid": uid,
-                "category": "master",
-                "file": f"{name}.json",
-                "record_id": rec_id,
-                "key_paths": key_paths,
-                "key": list(key),
-                "key_occurrence": occurrence,
+                **parent,
                 "field": field_spec,
                 "jp": val,
                 "existing_cn": existing_cn,
                 "origin": selected,
                 "status": status,
             })
+        for field, nodes in descriptions:
+            patch = description_item(field, nodes, matches, declared)
+            if patch is not None:
+                results.append({**parent, "uid": f"master:{name}:{uid_id}:{field}", **patch})
     return results
+
+
+def validate_descriptions(master_dir: Path, name: str, overlay: dict, key_paths: list[str]) -> int:
+    """Compare final node coverage against the source, not just extracted translation counts."""
+    declared = overlay.get("rules", {}).get("primaryKeys", [])
+    rows = overlay["data"]
+    positions = index_master_records(rows, key_paths)
+    seen = Counter()
+    total = 0
+    for record in _source_records(master_dir, name):
+        if not isinstance(record, dict):
+            continue
+        key = master_record_key(record, key_paths)
+        occurrence = seen[key]
+        seen[key] += 1
+        for field, nodes in record.items():
+            if not is_description(field, nodes):
+                continue
+            pos = master_target_index(positions, key, occurrence)
+            actual = rows[pos].get(field, []) if pos is not None else []
+            keys = description_keys(field, nodes, declared)
+            if len(actual) != len(nodes) or any(
+                not isinstance(dst.get("text"), str) or
+                any(src.get(k) != dst.get(k) for k in keys)
+                for src, dst in zip(nodes, actual)
+            ):
+                raise RuntimeError(f"Missing or misaligned description: {name} {key} #{occurrence} {field}")
+            total += 1
+    return total
 
 
 def extract_master_text(

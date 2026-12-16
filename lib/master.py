@@ -23,12 +23,14 @@ from google.protobuf.json_format import MessageToDict
 from sqlcipher3 import dbapi2 as sqlcipher
 
 from lib.http import request_with_retry
+from lib.master_description import is_description
 from lib.proto.master import master_message
 from lib.text_utils import contains_japanese
 
 CACHE_NAME = "master.sqlite3"
 _VERSION_FILE = ".master_version"
 _SCHEMA = """
+PRAGMA user_version=1;
 CREATE TABLE metadata (version TEXT NOT NULL);
 CREATE TABLE catalog (name TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, has_text INTEGER NOT NULL);
 CREATE TABLE records (
@@ -151,14 +153,14 @@ def _null_message_fields(message, data: dict) -> None:
 
 
 def iter_translatable_fields(record: dict) -> Iterator[tuple[str, str]]:
-    """Only top-level strings and string lists are supported by the overlay format."""
+    """Scalar strings and string lists. Description groups need the parent row and overlay."""
     for field, value in record.items():
         if isinstance(value, str):
-            if len(value) >= 2 and contains_japanese(value):
+            if contains_japanese(value):
                 yield field, value
         elif isinstance(value, list) and value and all(isinstance(x, str) for x in value):
             for idx, elem in enumerate(value):
-                if len(elem) >= 2 and contains_japanese(elem):
+                if contains_japanese(elem):
                     yield f"{field}[{idx}]", elem
 
 
@@ -190,7 +192,8 @@ def _store_pack(db: sqlite3.Connection, pack: dict, database: Path) -> None:
         # duplicate-key occurrences. Version, URLs and encryption keys are not row data.
         data = json.dumps(record, ensure_ascii=False, separators=(",", ":")).encode()
         digest.update(data)
-        has_text = has_text or any(iter_translatable_fields(record))
+        has_text = (has_text or any(iter_translatable_fields(record))
+                    or any(is_description(k, v) for k, v in record.items()))
         db.execute("INSERT INTO records VALUES (?,?,CAST(? AS TEXT))", (name, position, data))
     db.execute("INSERT INTO catalog VALUES (?,?,?)", (name, digest.hexdigest(), has_text))
 

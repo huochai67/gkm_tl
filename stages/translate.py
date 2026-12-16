@@ -283,7 +283,13 @@ def _build_prompt(
         jp = item["jp"]
         speaker = item.get("speaker", "")
         field = item.get("field", "")
-        if speaker:
+        if item.get("slots"):
+            full = "".join(node["text"] for node in item["description"])
+            lines.append(f"完整效果（仅参考）: {full}")
+            if item.get("term_refs"):
+                lines.append("关联术语：" + "、".join(item["term_refs"]))
+            lines.append(f"[{label}] （{len(item['slots'])} 段，分隔符 {item['separator']}） {jp}")
+        elif speaker:
             lines.append(f"[{label}] （{resolve_character_cn(speaker, names_map)}） {jp}")
         elif category == "resource" and item.get("command"):
             role = {"title": "标题", "narration": "旁白", "choice": "选项"}.get(item["command"], "台词")
@@ -393,12 +399,17 @@ def strip_lyric_source_line(item: dict, cn: str) -> str:
 
 
 def normalize_newline_form(item: dict, cn: str) -> str:
-    r"""Re-encode decoded JSON newlines back to literal `\n` when the source uses `\n`."""
+    """Match unambiguous source encoding; the validator still checks each description slot."""
     jp = item.get("jp", "")
     if not cn or not jp:
         return cn
     literal_jp = jp.count(r"\n")
-    if not literal_jp or _canonical_newlines(jp).count("\n"):
+    actual_jp = _canonical_newlines(jp).count("\n")
+    if item.get("slots") and actual_jp and not literal_jp and r"\n" in cn:
+        decoded = cn.replace(r"\n", "\n")
+        if _canonical_newlines(decoded).count("\n") == actual_jp:
+            return decoded
+    if not literal_jp or actual_jp:
         return cn
     if cn.count(r"\n") or _canonical_newlines(cn).count("\n") != literal_jp:
         return cn
@@ -527,6 +538,8 @@ def _chunks(story, wanted, start, end, size, ceiling, contextual):
         elif kind == "narration":
             kind = "dialogue"
         length = len(item["jp"])
+        if item.get("slots"):
+            length += sum(len(node["text"]) for node in item["description"])
         if chunk and (
             kind != last_kind or len(chunk) >= size or chars + length > ceiling
             or ((contextual or kind == "lyrics") and i - chunk[-1] > 4)
@@ -635,6 +648,8 @@ def _plan_file(state, key, config, policy, counts):
         policy.prepare(batch, context)
         pending = []
         for item in batch:
+            if item.get("slots"):
+                item["term_refs"] = state.description_refs(item)
             local = policy.local_decision(item, context)
             if local:
                 cn, origin = local

@@ -214,6 +214,8 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> Cha
     lib = Path(__file__).resolve().parents[1] / "lib"
     parser_keys = {name: file_hash(lib / f"parser_{name}.py")
                    for name in ("resource", "master", "generic", "localization")}
+    parser_keys["master"] = digest(parser_keys["master"], file_hash(lib / "master.py"),
+                                     file_hash(lib / "master_description.py"))
     common = digest(file_hash(Path(__file__)), file_hash(lib / "text_utils.py"))
     raw = {f"local-files/resource/{p.name}": p for p in (server / "res_raw").glob("adv_*.txt")}
     log = server / "download_log.json"
