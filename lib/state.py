@@ -153,6 +153,19 @@ class State:
     def pending_files(self) -> list[str]:
         return [row[0] for row in self.db.execute('SELECT DISTINCT path FROM segments WHERE cn IS NULL ORDER BY path')]
 
+    def require_coverage(self, config):
+        """Only explicitly authorized, source-bound exceptions may remain untranslated."""
+        approvals = self.get('fallbacks', {})
+        pending = self.db.execute('SELECT id,source_hash FROM segments WHERE cn IS NULL')
+        allowed = {}
+        for sid, source in pending:
+            if approvals.get(sid, {}).get('source_hash') != source:
+                raise RuntimeError('Pending translations; run stages.translate before build')
+            allowed[sid] = approvals[sid]
+        if len(allowed) > config.get('llm', {}).get('max_fallback_items', 0):
+            raise RuntimeError('Pending translations exceed the configured fallback limit')
+        return allowed
+
     @staticmethod
     def unpack(row) -> dict:
         item = json.loads(row['payload'])
@@ -193,6 +206,13 @@ class State:
                 if status == 'existing':
                     cn, origin = existing, item.get('origin') or 'upstream'
                 if prior and prior['source_hash'] == source_hash:
+                    # Never interpret our own temporary Nightly fallback as a new translation.
+                    if prior.get('review') and prior['cn'] is None and origin == 'nightly':
+                        status, cn, origin = prior['status'], None, ''
+                        existing = prior.get('existing_cn', '')
+                        item['old_jp'] = prior.get('old_jp')
+                    if prior['cn'] is None and status != 'existing':
+                        review = prior.get('review')
                     if prior['origin'] == 'reviewed' or (status != 'existing' and prior['fresh']):
                         cn, origin = prior['cn'], prior['origin']
                         review = prior.get('review')

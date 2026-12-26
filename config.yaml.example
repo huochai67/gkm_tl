@@ -8,6 +8,8 @@ llm:
   max_batch_chars: 6000
   max_concurrent: 5
   max_retries: 3
+  # Local builds are strict. Nightly permits one temporary source fallback by default.
+  max_fallback_items: 0
   timeout: 180
   # Required on every translation and repair request: minimal, low, medium, or high.
   reasoning_effort: medium

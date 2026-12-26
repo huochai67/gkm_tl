@@ -25,6 +25,7 @@ from lib.llm_backend import (
 )
 from lib.quality import validate_translation
 from lib.state import State
+from lib.translation_report import TranslationReport, error_label, validation_code
 from lib.text_utils import LINE_BREAKS, repeated_source_end, strip_line_breaks, uid_label
 from lib.translation import (
     MEMORY_LIMIT,
@@ -188,6 +189,10 @@ def _build_prompt(
     lines.append("7. id 是输入行开头的 16 位十六进制标识：逐字符原样回抄，不要加括号、不要翻译、不要增删字符。")
     lines.append("8. 输入行 id 后的（角色）/（字段）括号标注只是上下文，不要写进译文。")
     lines.append("9. 文本内的英文标签 Lyrics/Composer/Arranger（以及 Choreography 等同类）译为 歌词/作曲/编曲，标签后的人名保持原文写法；不要整行原样返回。")
+    if first.get("slots"):
+        lines.append("10. 只翻译标识后的待译片段，不要补写完整效果中的其他文字。每段保留自己的标签、数值和换行，不跨段移动。")
+        lines.append("例如「手札¦を¦生成」可译为「手牌¦¦生成」；删除助词时保留两个分隔符。")
+        lines.append(r'实际换行在 JSON 字符串里写成 \n，不是 \\n。')
 
     lines.append("")
     lines.append("[背景]")
@@ -275,6 +280,11 @@ def _build_prompt(
                 previous = context.rejected.get(item["uid"]) if context else item.get("cn")
                 if previous:
                     lines.append(f"当前错误译文（保留原有语气，修正上述问题）：{previous}")
+                if item.get("slots"):
+                    sep = item["separator"]
+                    lines.append(f"必须输出 {len(item['slots']) - 1} 个 {sep}，按以下各段修正：")
+                    for index, part in enumerate(item["jp"].split(sep), 1):
+                        lines.append(f"片段 {index}: {json.dumps(part, ensure_ascii=False)}")
 
     lines.append("")
     lines.append(f"输入（{len(group)} 条，按顺序翻译）:")
@@ -346,23 +356,27 @@ def salvage_truncated_json(partial: str) -> str:
 
 def parse_translations(content: str, group: list[dict]) -> dict[str, str]:
     """Map structured response to translations strictly by explicit label."""
+    return _parse_response(content, group)[0]
+
+
+def _parse_response(content, group):
     if not content or not group:
-        return {}
+        return {}, "empty_response"
     labels: dict[str, str] = {}
     for item in group:
         label = item_label(item)
         previous = labels.get(label)
         if previous is not None and previous != item["uid"]:
-            return {}
+            return {}, "label_collision"
         labels[label] = item["uid"]
 
     try:
         document = json.loads(_json_body(content))
     except json.JSONDecodeError:
-        return {}
+        return {}, "invalid_json"
     rows = document.get("translations") if isinstance(document, dict) else document
     if not isinstance(rows, list):
-        return {}
+        return {}, "invalid_schema"
 
     parsed: dict[str, str] = {}
     rejected: set[str] = set()
@@ -381,7 +395,7 @@ def parse_translations(content: str, group: list[dict]) -> dict[str, str]:
             rejected.add(uid)
             continue
         parsed[uid] = translation
-    return parsed
+    return parsed, None if parsed else "no_matching_ids"
 
 
 def _canonical_newlines(text: str) -> str:
@@ -416,13 +430,6 @@ def normalize_newline_form(item: dict, cn: str) -> str:
     return _canonical_newlines(cn).replace("\n", r"\n")
 
 
-def _short_error(exc: Exception) -> str:
-    status = getattr(getattr(exc, "response", None), "status_code", None)
-    if status:
-        return f"HTTP {status}"
-    return f"{type(exc).__name__}: {str(exc)[:200]}"
-
-
 class _Batch(list):
     """A target list with prompt-only context shared across its retries."""
 
@@ -444,7 +451,8 @@ def _request_into(backend, batch: _Batch, names, translations, failures, *, repa
     error = None
     try:
         content = backend.translate(prompt)
-    except FatalLLMError:
+    except FatalLLMError as exc:
+        context.request_errors[error_label(exc)] += 1
         raise
     except OutputTruncatedError as exc:
         error = exc
@@ -452,20 +460,35 @@ def _request_into(backend, batch: _Batch, names, translations, failures, *, repa
     except (LLMError, RequestException, TimeoutError) as exc:
         error = exc
         content = ""
-    parsed = parse_translations(content, batch)
-    missing = _short_error(error) if error else "响应缺少该 UID 的有效译文"
+    parsed, invalid = _parse_response(content, batch)
+    if error:
+        code = "truncated" if isinstance(error, OutputTruncatedError) else (
+            "oversize" if is_oversize_error(error) else "api")
+        missing = f"{code}: {error_label(error)}"
+        context.request_errors[error_label(error) if code == "api" else code] += 1
+    elif invalid:
+        code = invalid
+        missing = f"模型响应无有效译文：{invalid}"
+        context.request_errors[invalid] += 1
+    else:
+        code, missing = "missing_id", "响应缺少该 UID 的唯一有效译文"
     for item in batch:
         uid = item["uid"]
         if uid not in parsed:
-            failures[uid] = missing
-            continue
-        cn, reason = _checked(item, parsed[uid], context)
-        if reason:
-            context.rejected[uid] = cn
-            failures[uid] = reason
+            reason, kind = missing, code
         else:
-            translations[uid] = cn
-            failures.pop(uid, None)
+            cn, reason = _checked(item, parsed[uid], context)
+            if not reason:
+                translations[uid] = cn
+                failures.pop(uid, None)
+                context.last_errors.pop(uid, None)
+                continue
+            context.rejected[uid] = cn
+            kind = validation_code(reason)
+        failures[uid] = reason
+        context.last_errors[uid] = kind
+        if context.metrics["calls"] == 1:
+            context.first_errors[uid] = kind
     return error
 
 
@@ -502,10 +525,15 @@ def translate_group(
         if error:
             return
         error = request(_Batch(pending, context), repair=True)
+        # Two wholly unusable responses must not fan out into one API call per row.
+        if not translations and not context.rejected and not error:
+            return
         if len(batch) > 1 and (not error or is_oversize_error(error)):
             for item in pending:
                 if item["uid"] in failures:
-                    request(_Batch([item], context), repair=True)
+                    error = request(_Batch([item], context), repair=True)
+                    if error and not is_oversize_error(error):
+                        break
 
     translate(group if isinstance(group, _Batch) else _Batch(group, context))
     context.metrics["repaired"] = len(translations) - context.metrics["first_pass"]
@@ -640,7 +668,7 @@ def _accept(state, item, cn, origin, counts):
     counts[origin] += 1
 
 
-def _plan_file(state, key, config, policy, counts):
+def _plan_file(state, key, config, policy, counts, report):
     items = state.items(key)
     targets = [item for item in items if item["cn"] is None and should_translate(item, False)]
     for batch in _batches(config, items, targets):
@@ -662,7 +690,7 @@ def _plan_file(state, key, config, policy, counts):
                     _accept(state, item, cn, origin, counts)
                     continue
                 if origin == "locked":
-                    state.review(item, reason)
+                    report.failure(state, item, reason, "locked")
                     counts["failed"] += 1
                     continue
 
@@ -686,6 +714,21 @@ def _plan_file(state, key, config, policy, counts):
             yield batch if len(pending) == len(batch) else _Batch(pending, context)
 
 
+# Network and provider errors must never turn a failed sync into a published package.
+_UNUSABLE = {"api", "invalid_json", "invalid_schema", "empty_response", "no_matching_ids"}
+
+
+def _fallback(item, context):
+    # Reuse old text only for a cosmetic source change, and only after validation.
+    prior = item.get("existing_cn")
+    if (prior and item.get("old_jp") and item["old_jp"].split() == item["jp"].split()
+            and not validate_translation(item, prior) and not context.term_error(item, prior)):
+        mode = "previous"
+    else:
+        mode = "source"
+    return {"source_hash": item["source_hash"], "mode": mode}
+
+
 def run(
     config: dict | None = None,
     paths: dict[str, Path] | None = None,
@@ -696,6 +739,14 @@ def run(
     policy = Policy(cfg)
     cache_dir = get_cache_dir(paths if paths is not None else resolve_paths(cfg))
     workers = cfg.get("llm", {}).get("max_concurrent", 5)
+    limit = cfg.get("llm", {}).get("max_fallback_items", 0)
+    if type(limit) is not int or not 0 <= limit <= 10:
+        raise ValueError("llm.max_fallback_items must be an integer between 0 and 10")
+    if workers < 1:
+        raise ValueError("llm.max_concurrent must be positive")
+    report = TranslationReport(cfg)
+    approvals = {}
+    outage_streak = 0
     counts = Counter(dict.fromkeys((
         "files", "batches", "machine", "memory", "locked", "kept", "reviewed", "failed",
         "calls", "first_pass", "repaired", "prompt_tokens", "completion_tokens", "total_tokens",
@@ -707,6 +758,9 @@ def run(
     fatal = None
     try:
         with State(cache_dir) as state, ThreadPoolExecutor(max_workers=workers) as pool:
+            state.set("ready", False)
+            state.set("fallbacks", {})
+            state.commit()
             files = iter(state.pending_files())
             while True:
                 while not fatal and len(active) < workers:
@@ -717,7 +771,7 @@ def run(
                         if key is None:
                             break
                         counts["files"] += 1
-                        batches = _plan_file(state, key, cfg, policy, counts)
+                        batches = _plan_file(state, key, cfg, policy, counts, report)
                     batch = next(batches, None)
                     if batch is None:
                         continue
@@ -736,19 +790,32 @@ def run(
                     try:
                         result = task.result()
                     except FatalLLMError as exc:
-                        fatal = exc
-                        continue
+                        fatal = f"LLM request rejected: {error_label(exc)}"
+                        result, failed = {}, {item["uid"]: fatal for item in batch}
+                        for uid in failed:
+                            batch.context.first_errors.setdefault(uid, "fatal")
+                            batch.context.last_errors[uid] = "fatal"
                     except PartialTranslationError as exc:
                         result, failed = exc.translations, exc.failures
+                    context = batch.context
+                    report.batch(batch, failed)
+                    if not result and failed and all(context.last_errors[u] in _UNUSABLE for u in failed):
+                        outage_streak += 1
+                        if outage_streak >= 3 and not fatal:
+                            fatal = f"LLM circuit open: {outage_streak} consecutive unusable batches"
+                    else:
+                        outage_streak = 0
                     for item in batch:
                         uid = item["uid"]
                         if uid in failed:
-                            reason = failed[uid]
-                            rejected = batch.context.rejected.get(uid)
-                            if rejected:
-                                reason += f"；错误译文：{rejected}"
-                            state.review(item, reason)
+                            code = context.last_errors[uid]
+                            report.failure(state, item, failed[uid], code, context.rejected.get(uid))
                             counts["failed"] += 1
+                            if (counts["failed"] <= limit and code in {
+                                "placeholder", "newline", "markup", "segments", "empty", "numbers",
+                                "untranslated", "brackets", "validation", "missing_id",
+                            }):
+                                approvals[item["segment_id"]] = _fallback(item, context)
                         else:
                             _accept(state, item, result[uid], "machine", counts)
                     state.commit()
@@ -757,13 +824,20 @@ def run(
         if backend is None and client is not None:
             client.close()
     counts.update(Counter(getattr(client, "usage", {})) - usage_before)
+    if fatal or len(approvals) != counts["failed"]:
+        approvals.clear()
+    counts["fallbacks"] = len(approvals)
+    report.write(cache_dir, approvals, fatal)
     with State(cache_dir) as state:
         state.set("translation_metrics", dict(counts))
+        state.set("fallbacks", approvals)
     print(f"Translation: {dict(counts)}", flush=True)
     if fatal:
-        raise fatal
-    if counts["failed"]:
-        raise RuntimeError(f"{counts['failed']} translations failed; see the manual review queue")
+        raise FatalLLMError(fatal)
+    if counts["failed"] and not approvals:
+        raise RuntimeError(f"{counts['failed']} translations failed; see the manual review queue and reports/translation_failures.json")
+    if approvals:
+        print(f"::warning::Using {len(approvals)} temporary fallbacks; unresolved items will be retried.", flush=True)
     return dict(counts)
 
 

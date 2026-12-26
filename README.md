@@ -124,6 +124,7 @@ uv run python stages/package.py
 | `LLM_MAX_BATCH_CHARS` | `llm.max_batch_chars` | 单批最大日文源字符数预算（默认 `6000`） |
 | `LLM_MAX_CONCURRENT` | `llm.max_concurrent` | 并发翻译线程数（默认 `5`） |
 | `LLM_MAX_RETRIES` | `llm.max_retries` | 网络超时与 `429/5xx` 自动退避重试次数（默认 `3`） |
+| `LLM_MAX_FALLBACK_ITEMS` | `llm.max_fallback_items` | 单次构建最多临时回退的条目数（0–10；本地默认 `0`，Nightly 默认 `1`） |
 | `LLM_TIMEOUT` | `llm.timeout` | 请求超时秒数（默认 `180`） |
 | `LLM_REASONING_EFFORT` | `llm.reasoning_effort` | 思考强度（`minimal` / `low` / `medium` / `high`，默认 `medium`，按模型支持选择） |
 | `LLM_SKIP_CHANGED` | `llm.skip_changed` | 是否跳过原文变更但已有旧译文的条目（默认 `true`） |
@@ -170,6 +171,14 @@ uv run python -m unittest discover -s tests
 ---
 
 `cache/reports/run.json` 提供阶段耗时、增量文件数、模型请求与构建统计。`cache/reports/quality.json` 汇总官方、继承、新增、已解决和阻断问题。完整诊断可通过 `--status issues` 导出，人工修正后重新构建。`check_txt.py` 默认是独立诊断工具，原始错误总数不等于发布失败数；不要把 `--strict` 直接用于全量发布。
+
+### 排查 Nightly 翻译失败
+
+Actions 的 `translation-reports` 附件包含 `translation_failures.json`。`failures` 列出未通过的 UID、原文、拒绝的译文、原因和回退方式；`first_pass_errors` 按条目统计首次失败，`request_errors` 按请求统计接口、截断、JSON 和 ID 问题。`by_strategy` 和 `by_master_table` 可用于定位首次通过率低的文本类型。日志只展示前 10 条摘要，不输出 HTTP 响应正文或凭据。
+
+Nightly 默认最多允许 1 条内容校验失败。仅空白变化且旧译文通过校验时沿用旧译文，否则保留原文或原始描述节点。临时回退只用于本次构建，不写入翻译记忆，下次仍会重试。超限、固定术语冲突、接口故障、不可解析的响应及新增结构错误仍阻止发布。连续 3 批接口失败或完全无法解析时停止分发新任务，保留已通过的批次。
+
+在仓库 Actions Variables 设置 `LLM_MAX_FALLBACK_ITEMS=0` 可禁止回退。Nightly 的 `LLM_MAX_TOKENS` 默认为 `16384`，可按提供商上限调整。回退条目数会写入新发布包的说明。
 
 ## 🙏 致谢与参考
 

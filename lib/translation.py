@@ -44,6 +44,9 @@ class Context:
     terms: dict[str, list[dict]] = field(default_factory=dict)
     rejected: dict[str, str] = field(default_factory=dict)
     metrics: Counter = field(default_factory=Counter)
+    first_errors: dict[str, str] = field(default_factory=dict)
+    last_errors: dict[str, str] = field(default_factory=dict)
+    request_errors: Counter = field(default_factory=Counter)
 
     def term_error(self, item: dict, cn: str) -> str | None:
         for term in self.terms.get(item["uid"], ()):

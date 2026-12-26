@@ -19,7 +19,8 @@ def run_pipeline(config: dict | None = None, *, offline: bool = False, backend=N
     reports.mkdir(parents=True, exist_ok=True)
     metrics = {'seconds': {}}
     outcome = 'failed'
-    (reports / 'run.json').unlink(missing_ok=True)
+    for filename in ('run.json', 'translation_failures.json', 'quality.json'):
+        (reports / filename).unlink(missing_ok=True)
 
     def stage(name, action, **options):
         print(f'\nStage: {name}', flush=True)

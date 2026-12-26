@@ -134,14 +134,19 @@ class OpenAIBackend:
             if status == 413 or (
                 status == 400 and any(h in body_text.lower() for h in _OVERSIZE_HINTS)
             ):
-                raise ContextOversizeError(f"HTTP {status}: {body_text[:240]}")
+                raise ContextOversizeError(f"HTTP {status}: context too long")
             if status in (400, 401, 403, 404, 422):
-                raise FatalLLMError(f"HTTP {status}: {body_text[:240]}")
+                raise FatalLLMError(f"HTTP {status}: check credentials, model and request schema")
             resp.raise_for_status()
 
-        result = resp.json()
+        try:
+            result = resp.json()
+        except ValueError:
+            raise LLMError("Invalid JSON response from provider") from None
+        if not isinstance(result, dict):
+            raise LLMError("Invalid API response")
         usage = result.get("usage")
-        if usage:
+        if isinstance(usage, dict):
             prompt_tokens = usage.get("prompt_tokens") or 0
             completion_tokens = usage.get("completion_tokens") or 0
             with self._usage_lock:
@@ -151,15 +156,15 @@ class OpenAIBackend:
                     total_tokens=usage.get("total_tokens") or prompt_tokens + completion_tokens,
                 )
         choices = result.get("choices") or []
-        if not choices:
-            raise LLMError(f"OpenAI response missing choices: {result}")
+        if not isinstance(choices, list) or not choices:
+            raise LLMError("OpenAI response missing choices")
         first = choices[0]
         if not isinstance(first, dict):
             raise LLMError(f"Unexpected choice type: {type(first).__name__}")
 
         finish_reason = first.get("finish_reason")
         message = first.get("message") or {}
-        content = message.get("content")
+        content = message.get("content") if isinstance(message, dict) else None
         if finish_reason == "length":
             partial = content.strip() if isinstance(content, str) else ""
             raise OutputTruncatedError(

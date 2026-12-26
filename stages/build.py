@@ -308,10 +308,29 @@ def _unchanged(path, artifact):
     return path.is_file() and (stamp(path) == artifact["stamp"] or file_hash(path) == artifact["digest"])
 
 
-def _materialize(state, cfg, paths, work, key, category, base, backend):
+def _apply_fallbacks(items, approvals):
+    """Render a safe substitute in memory only. SQLite cn remains NULL for the next run."""
+    for item in items:
+        if item["cn"] is not None:
+            continue
+        mode = approvals[item["segment_id"]]["mode"]
+        if mode == "previous":
+            item.update(cn=item["existing_cn"], fresh=True, existing_cn="")
+        elif item["category"] == "resource":
+            item["existing_cn"] = ""  # No wrapper: leave the original ADV span untouched.
+        elif "description" in item:
+            # These are the original nodes with trusted translations already aligned.
+            item["slots"] = []
+        else:
+            item.update(cn=item["jp"], existing_cn=item["jp"])
+
+
+def _materialize(state, cfg, paths, work, key, category, base, backend, approvals):
     dest = work / key
     dest.parent.mkdir(parents=True, exist_ok=True)
     items = state.items(key) if category else []
+    if approvals:
+        _apply_fallbacks(items, approvals)
     if any(it["origin"] in ("machine", "memory") for it in items):
         state.flag_outliers(items)
     if category == "resource":
@@ -337,7 +356,7 @@ def _materialize(state, cfg, paths, work, key, category, base, backend):
     return 0
 
 
-def _build(state, cfg, paths, out_dir, work, backend):
+def _build(state, cfg, paths, out_dir, work, backend, approvals):
     sources = {r["path"]: r for r in state.db.execute("""
         SELECT * FROM files
     """)}
@@ -349,6 +368,7 @@ def _build(state, cfg, paths, out_dir, work, backend):
         "SELECT path FROM files WHERE category <> 'master' OR EXISTS (SELECT 1 FROM segments WHERE path=files.path)"
     )}
     targets = populated | bases.keys()
+    pending = set(state.pending_files()) if approvals else set()
     stats = {"rebuilt": 0, "reused": 0, "removed": 0, "repaired_batches": 0, "checked": 0}
     for key in sorted(targets):
         row = sources.get(key)
@@ -358,13 +378,13 @@ def _build(state, cfg, paths, out_dir, work, backend):
         prior = artifacts.get(key)
         build_key = _build_key(row, base, builder)
         check_key = rules if key.startswith("local-files/resource/adv_") and path.suffix == ".txt" else ""
-        if (prior and prior["build_key"] == build_key and prior["validation"] == check_key
+        if (key not in pending and prior and prior["build_key"] == build_key and prior["validation"] == check_key
                 and _unchanged(path, prior)):
             stats["reused"] += 1
             if stamp(path) != prior["stamp"]:
                 state.db.execute("UPDATE artifacts SET stamp=? WHERE path=?", (stamp(path), key))
             continue
-        repairs = _materialize(state, cfg, paths, work, key, category, base, backend)
+        repairs = _materialize(state, cfg, paths, work, key, category, base, backend, approvals)
         if repairs:
             row = state.db.execute("SELECT * FROM files WHERE path=?", (key,)).fetchone()
             build_key = _build_key(row, base, builder)
@@ -396,13 +416,12 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None, *, bac
     with State(get_cache_dir(paths)) as state:
         state.set("ready", False)
         state.commit()
-        if state.pending_files():
-            raise RuntimeError("Pending translations; run stages.translate before build")
+        approvals = state.require_coverage(cfg)
         if not state.get("indexed") and not state.db.execute("SELECT 1 FROM files LIMIT 1").fetchone():
             raise RuntimeError("No extracted input; run stages.extract before build")
         try:
             with TemporaryDirectory(dir=paths["output"]) as scratch:
-                stats = _build(state, cfg, paths, out_dir, Path(scratch), backend)
+                stats = _build(state, cfg, paths, out_dir, Path(scratch), backend, approvals)
         finally:
             validate.report(state)
         version = out_dir / "version.txt"

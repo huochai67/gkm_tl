@@ -43,7 +43,7 @@ def run(config: dict | None = None, paths: dict[str, Path] | None = None) -> Pat
     root = paths['output'] / 'GakumasTranslationData'
     destination = paths['output'] / 'GakumasTranslationData.zip'
     with State(cache) as state:
-        check_release(state, root)
+        check_release(state, root, cfg)
         key = digest(state.get('content'), file_hash(root / 'version.txt'))
         reuse = (state.get('package') == key and destination.is_file() and
                  (stamp(destination) == state.get('archive_stamp') or file_hash(destination) == state.get('archive_hash')))

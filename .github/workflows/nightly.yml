@@ -24,9 +24,9 @@ jobs:
       MASTER_REFRESH_TOKEN: ${{ secrets.MASTER_REFRESH_TOKEN }}
       MASTER_APP_VERSION: ${{ vars.MASTER_APP_VERSION }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
           python-version: "3.12"
@@ -38,7 +38,7 @@ jobs:
         run: uv run python -m unittest discover -s tests
 
       - name: Restore incremental translation state
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6.1.0
         with:
           path: |
             cache/state.db
@@ -57,6 +57,8 @@ jobs:
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
+          LLM_MAX_FALLBACK_ITEMS: ${{ vars.LLM_MAX_FALLBACK_ITEMS || '1' }}
+          LLM_MAX_TOKENS: ${{ vars.LLM_MAX_TOKENS || '16384' }}
         run: |
           notes="$(gh release view nightly --json body -q '.body' 2>/dev/null || true)"
           prev_sha="$(printf '%s\n' "$notes" | sed -n 's/^SHA-256: //p' | head -n 1)"
@@ -72,7 +74,7 @@ jobs:
 
       - name: Preserve verified batches and input caches
         if: always() && hashFiles('cache/state.db') != ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6.1.0
         with:
           path: |
             cache/state.db
@@ -87,7 +89,7 @@ jobs:
 
       - name: Upload quality and run reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: translation-reports
           path: cache/reports/
@@ -101,11 +103,13 @@ jobs:
           master_version="$(uv run python -c 'import json; print(json.load(open("cache/source_manifest.json", encoding="utf-8"))["master_version"])')"
           build_time="$(date '+%Y-%m-%d %H:%M:%S %Z')"
           package_sha256="$(sha256sum output/GakumasTranslationData.zip | cut -d ' ' -f 1)"
+          fallbacks="$(jq -r '.translation.fallbacks' cache/reports/run.json)"
           cat > release-notes.md <<EOF
           Upstream Version: $upstream_version
           Octo Revision: $octo_revision
           Master Version: $master_version
           Built at: $build_time
+          Temporary translation fallbacks: $fallbacks
           SHA-256: $package_sha256
           EOF
 

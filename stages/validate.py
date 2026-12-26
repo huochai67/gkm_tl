@@ -112,9 +112,10 @@ def report(state: State) -> dict:
     return result
 
 
-def check_release(state, root):
-    if not state.get('ready') or state.pending_files():
+def check_release(state, root, config):
+    if not state.get('ready'):
         raise RuntimeError('Incomplete build: finish translation and build before packaging')
+    state.require_coverage(config)
     if state.db.execute('SELECT 1 FROM audits WHERE blocked>0 LIMIT 1').fetchone():
         raise RuntimeError('Unresolved ADV regressions; see reports/quality.json')
     if (root / 'version.txt').read_text(encoding='utf-8') != state.get('version'):
@@ -135,7 +136,7 @@ def run(config=None, paths=None):
     paths = paths if paths is not None else resolve_paths(cfg)
     with State(get_cache_dir(paths)) as state:
         result = report(state)
-        check_release(state, paths['output'] / 'GakumasTranslationData')
+        check_release(state, paths['output'] / 'GakumasTranslationData', cfg)
         return result
 
 
